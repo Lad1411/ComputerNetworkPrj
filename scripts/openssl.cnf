@@ -1,0 +1,62 @@
+[ca]
+default_ca = lab_ca
+
+[lab_ca]
+dir = ca-work
+database = $dir/index.txt
+serial = $dir/serial
+new_certs_dir = $dir/newcerts
+certificate = certs/ca.crt
+private_key = certs/ca.key
+default_md = sha256
+default_days = 365
+policy = lab_policy
+unique_subject = no
+copy_extensions = none
+
+[lab_policy]
+commonName = supplied
+
+[ca_req]
+prompt = no
+distinguished_name = ca_dn
+x509_extensions = ca_extensions
+
+[ca_dn]
+CN = TLS Project Private CA
+
+[ca_extensions]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+
+[req]
+prompt = no
+distinguished_name = server_dn
+
+[server_dn]
+CN = localhost
+
+[mismatch_req]
+prompt = no
+distinguished_name = mismatch_dn
+
+[mismatch_dn]
+CN = wrong.local
+
+[server_extensions]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:localhost
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+
+[mismatch_extensions]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:wrong.local
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always

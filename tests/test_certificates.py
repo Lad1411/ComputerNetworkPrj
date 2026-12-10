@@ -35,6 +35,10 @@ Configuration (all optional, read from the environment)
 ``TLS_TEST_TLS``
     TLS version pinned for every case (same value for all three certificate
     modes, per the assignment). Default: ``1.3``.
+``TLS_TEST_EVIDENCE_DIR``
+    Directory (relative to the repo root) for the evidence logs. Default:
+    ``evidence/certificates``. Point it at ``.test-logs/certificates`` for a
+    trial run that must not overwrite the official evidence.
 
 Until the official M1/M2 files are merged, point the two path variables at the
 development fixture::
@@ -69,7 +73,7 @@ HOST = "127.0.0.1"
 HOSTNAME = "localhost"
 MESSAGE = "Hello TLS"
 
-EVIDENCE_DIR = REPO_ROOT / "evidence" / "certificates"
+EVIDENCE_DIR = REPO_ROOT / os.environ.get("TLS_TEST_EVIDENCE_DIR", "evidence/certificates")
 
 # Timing limits (seconds).
 PORT_WAIT_TIMEOUT = 10.0
