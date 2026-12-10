@@ -220,6 +220,48 @@ class TestM2Server(ServerMixin, unittest.TestCase):
         self.assertEqual(data, b"still alive\n")
         self.assertIsNone(self.proc.poll())
 
+    def test_slow_client_is_dropped(self):
+        # A client dribbling bytes without a newline must not hold the
+        # sequential server forever (absolute per-line deadline, not per recv).
+        self.start_server("1.3")
+        s = self.tls_connect(ssl.TLSVersion.TLSv1_3)
+        dropped = False
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            try:
+                s.sendall(b"x")
+            except OSError:
+                dropped = True
+                break
+            time.sleep(0.25)
+        s.close()
+        self.assertTrue(dropped, "server kept a slow client open for 15 s")
+        data, _, _ = self.echo(ssl.TLSVersion.TLSv1_3, [b"after slow\n"])
+        self.assertEqual(data, b"after slow\n")
+
+    def test_oversized_line_is_rejected(self):
+        self.start_server("1.3")
+        s = self.tls_connect(ssl.TLSVersion.TLSv1_3)
+        dropped = False
+        try:
+            for _ in range(64):  # 2 MiB, no newline
+                s.sendall(b"a" * 32768)
+        except OSError:
+            dropped = True
+        if not dropped:
+            s.settimeout(3)
+            try:
+                dropped = s.recv(1) == b""
+            except TimeoutError:
+                dropped = False  # server still waiting: buffer is unbounded
+            except OSError:
+                dropped = True
+        s.close()
+        self.assertTrue(dropped, "server accepted a 2 MiB line without newline")
+        data, _, _ = self.echo(ssl.TLSVersion.TLSv1_3, [b"after big\n"])
+        self.assertEqual(data, b"after big\n")
+        self.assertIsNone(self.proc.poll())
+
     def test_cert_modes_load(self):
         for mode in ("expired", "mismatch"):
             with self.subTest(mode=mode):
@@ -292,6 +334,17 @@ class TestM3Benchmark(ServerMixin, unittest.TestCase):
         if out.exists():  # failures must never be written as samples
             with open(out, newline="", encoding="utf-8") as f:
                 self.assertEqual(list(csv.DictReader(f)), [])
+
+    def test_ignores_inherited_keylog(self):
+        self.start_server("1.3")
+        keylog = self.tmp_csv("keys.log")
+        r = subprocess.run(
+            [sys.executable, "benchmark.py", "--port", str(PORT), "--tls", "1.3",
+             "--runs", "2", "--output", str(keylog.with_name("k.csv"))],
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
+            env={**ENV, "SSLKEYLOGFILE": str(keylog)})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(keylog.exists() and keylog.stat().st_size, "benchmark wrote TLS secrets")
 
     def test_fails_when_server_down(self):
         r = self.run_benchmark("1.3", 2, self.tmp_csv("down.csv"), port=PORT + 1)

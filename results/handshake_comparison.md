@@ -33,7 +33,7 @@ Bảng và thống kê dưới đây được tính bằng script Python từ CS
 | Cipher thực tế (mọi mẫu) | `ECDHE-RSA-AES256-GCM-SHA384` | `TLS_AES_256_GCM_SHA384` |
 | Session reused (mọi mẫu) | False | False |
 
-Trong lần đo này, mean TLS 1.3 thấp hơn TLS 1.2. Đây là kết quả của một lần chạy trên máy và điều kiện nêu trên; không suy ra TLS 1.3 luôn nhanh gấp đôi hoặc luôn chậm hơn. Mẫu TLS 1.2 có một giá trị ngoại lai (max 10.276200 ms) kéo mean và stdev lên, nên median đại diện hơn mean. Một lần đo trước đó trên cùng máy (trước khi sinh lại chứng chỉ) cho kết quả ngược lại (TLS 1.3 chậm hơn), cho thấy trên localhost nhiễu hệ điều hành lớn hơn chênh lệch giữa hai phiên bản.
+Trong lần đo này, mean TLS 1.3 thấp hơn TLS 1.2. Đây là kết quả của một lần chạy trên máy và điều kiện nêu trên; không suy ra TLS 1.3 luôn nhanh gấp đôi hoặc luôn chậm hơn. Mẫu TLS 1.2 có một giá trị ngoại lai (max 10.276200 ms) kéo mean và stdev lên, nên median đại diện hơn mean. Chênh lệch giữa hai phiên bản chỉ vài phần mười ms, cùng cỡ với độ lệch chuẩn; giả thuyết (chưa kiểm chứng) là nhiễu lập lịch của hệ điều hành trên loopback có thể chi phối chênh lệch này, nên cần đo lặp lại nhiều lần trước khi kết luận phiên bản nào nhanh hơn.
 
 ## Flight và số RTT
 
