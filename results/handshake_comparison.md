@@ -23,7 +23,7 @@ Bảng và thống kê dưới đây được tính bằng script Python từ CS
 | Tiêu chí | TLS 1.2 | TLS 1.3 |
 | --- | --- | --- |
 | Full handshake thông thường trước client application data (không TCP) | 2 RTT | 1 RTT |
-| Flight quan sát được trong capture fixture M6 | 4 (C → S → C → S) | 3 (C → S → C) |
+| Flight quan sát được trong capture chính thức M6 | 4 (C → S → C → S) | 3 (C → S → C) |
 | Số mẫu thành công | 30 | 30 |
 | Mean handshake (ms) | 2.747313 | 2.233373 |
 | Median handshake (ms) | 2.464000 | 2.083500 |
@@ -38,7 +38,7 @@ Trong lần đo này, mean TLS 1.3 thấp hơn TLS 1.2. Đây là kết quả c�
 ## Flight và số RTT
 
 Nguồn: [bàn giao M6 trong evidence/wireshark/README.md](../evidence/wireshark/README.md#2-các-flight-quan-sát-được).
-Capture đó dùng **fixture phát triển `.dev-certs/`, server thay thế, cổng 8643**; phải **capture lại với `server.py` và chứng chỉ M1 sau merge**, cổng 8443. Số flight dưới đây chưa được xác minh bằng capture của server mới.
+Đã capture lại ngày **2026-12-10**, trên `server.py` sau merge PR #2 (`main` tại `b7859a6`, nhánh chạy `chore/post-merge-evidence` tại `c7759dc`), dùng chứng chỉ M1 hiện có trong `certs/`, TCP `127.0.0.1:8443`, SNI `localhost`. Capture TLS 1.3 bắt đầu lúc 23:53:54 và TLS 1.2 lúc 23:54:03 (UTC+07:00), lần lượt có 21 và 19 frame; cả hai script/client đều exit 0. Bốn file text M6 đã được thay bằng kết quả hệ thống chính thức. Lần này chỉ cập nhật minh chứng flight; các CSV và thống kê benchmark ở trên giữ nguyên từ lần đo 09:26.
 
 TLS 1.2 ECDHE full handshake quan sát được:
 
@@ -47,7 +47,7 @@ TLS 1.2 ECDHE full handshake quan sát được:
 3. C → S: ClientKeyExchange, ChangeCipherSpec, Finished (frame 8).
 4. S → C: NewSessionTicket, ChangeCipherSpec, Finished (frame 10).
 
-Client gửi Application Data sau Finished của server: hai vòng khứ hồi (1 → 2 và 3 → 4), tức **2 RTT**.
+Client gửi Application Data ở frame 12, sau Finished của server tại frame 10; echo ở frame 14. Hai vòng khứ hồi (1 → 2 và 3 → 4), tức **2 RTT**. Cipher thực tế là `0xc030` (`ECDHE-RSA-AES256-GCM-SHA384`), khớp các mẫu benchmark.
 
 TLS 1.3 ECDHE full handshake quan sát được:
 
@@ -55,9 +55,9 @@ TLS 1.3 ECDHE full handshake quan sát được:
 2. S → C: ServerHello, ChangeCipherSpec tương thích; EncryptedExtensions, Certificate, CertificateVerify, Finished được mã hóa (frame 6).
 3. C → S: ChangeCipherSpec tương thích và Finished được mã hóa (frame 8).
 
-Client có thể gửi Application Data ngay sau Finished của mình ở flight 3: chỉ cần **1 RTT** (1 → 2). Hai NewSessionTicket sau đó không chặn dữ liệu ứng dụng. ChangeCipherSpec TLS 1.3 phục vụ tương thích middlebox, không phải bước đổi khóa như TLS 1.2.
+Client có thể gửi Application Data ngay sau Finished của mình ở flight 3: chỉ cần **1 RTT** (1 → 2). Trong capture mới, client gửi dữ liệu tại frame 10, hai NewSessionTicket ở frame 11 và 14, echo ở frame 16: ticket không chặn dữ liệu ứng dụng. ServerHello xác nhận `supported_versions=0x0304`, cipher `0x1302` (`TLS_AES_256_GCM_SHA384`), khớp benchmark. ChangeCipherSpec TLS 1.3 phục vụ tương thích middlebox, không phải bước đổi khóa như TLS 1.2.
 
-M6 ghi nhận không có session resumption/HelloRetryRequest trong capture fixture. Benchmark hiện tại kiểm tra không reuse session, nhưng chưa có capture mới để xác nhận trực tiếp số flight hoặc loại trừ HelloRetryRequest trên `server.py`. Đếm nhóm message theo hướng/chờ phản hồi, không đếm packet; bỏ qua TCP 3-way handshake và ACK thuần TCP.
+Hai capture chính thức xác nhận full handshake, không có session resumption/HelloRetryRequest hay early data: TLS 1.2 có Certificate và ServerKeyExchange; TLS 1.3 có Certificate/CertificateVerify, ServerHello chọn X25519 và không chọn PSK. Mỗi capture chỉ có một ClientHello và một ServerHello, không có extension early_data. Certificate giải mã từ cả hai capture khớp `certs/server.crt`; SHA-256 và thông tin phiên được ghi trong README M6. Khi chưa có key log không đọc được `Hello TLS`; Follow TLS Stream sau giải mã có đúng hai lần (gửi và echo). Đếm nhóm message theo hướng/chờ phản hồi, không đếm packet; bỏ qua TCP 3-way handshake và ACK thuần TCP.
 
 ## RTT và thời gian handshake khác nhau
 

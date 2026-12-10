@@ -1,29 +1,55 @@
 # M6 — Capture và giải mã TLS bằng Wireshark (R3, R4; hỗ trợ R6)
 
-Thư mục này chứa minh chứng không có secrets: kết quả `tshark` dạng text và ảnh
-chụp Wireshark. File `captures/*.pcapng` và `captures/*_keys.log` chỉ lưu cục bộ
-(đã nằm trong `.gitignore`), không commit.
+Thư mục này chứa minh chứng không có secrets: kết quả `tshark` dạng text.
+Ảnh chụp Wireshark cho demo còn cần làm theo mục 4. File `captures/*.pcapng` và
+`captures/*_keys.log` chỉ lưu cục bộ (đã nằm trong `.gitignore`), không commit.
 
-> Các file `tls12_*.txt`, `tls13_*.txt` hiện tại được tạo bằng fixture phát triển
-> (`.dev-certs/`, server thay thế, cổng 8643). Trước buổi bảo vệ phải chạy lại trên
-> hệ thống đã merge (`server.py` + `scripts/generate_certs.sh` của Đức, cổng 8443).
-> Số frame và cổng nguồn sẽ khác, còn trình tự message thì giữ nguyên.
+Các file `tls12_*.txt`, `tls13_*.txt` đã được capture lại ngày **2026-12-10** trên
+hệ thống chính thức sau merge PR #2 (`main` tại `b7859a6`; nhánh chạy
+`chore/post-merge-evidence` tại `c7759dc`). Dùng `server.py --cert valid --port 8443`
+và bộ `certs/` hiện có từ `scripts/generate_certs.sh`, cùng bộ chứng chỉ dùng cho M5;
+không sinh lại chứng chỉ trong lần này.
+
+- Môi trường: Windows native, Python 3.12.7 / OpenSSL 3.0.15, Wireshark/tshark 4.6.9.
+- Npcap đang chạy; `dumpcap -D` thấy `\Device\NPF_Loopback`
+  (`Adapter for loopback traffic capture`). Cả hai capture ghi nhận đúng interface
+  này và capture filter `tcp port 8443`.
+- TCP `127.0.0.1:8443`, SNI/tên xác minh `localhost`, CA `certs/ca.crt`.
+
+| Capture | Thời điểm gói đầu (UTC+07:00) | Số frame | Cổng client | Exit code script/client |
+| --- | --- | --- | --- | --- |
+| TLS 1.2 | 2026-12-10 23:54:03.938123900 | 19 | 41732 | 0 / 0 |
+| TLS 1.3 | 2026-12-10 23:53:54.174094800 | 21 | 41674 | 0 / 0 |
+
+SHA-256 của các capture cục bộ để đối chiếu đúng phiên:
+
+| File | SHA-256 |
+| --- | --- |
+| `captures/tls12.pcapng` | `02078b65bd74740bfc6702efcd1f7cf15456c06e595d96f95b905dbd652302d1` |
+| `captures/tls13.pcapng` | `57ff0d6329fac4309b230cb4538e3016ae07a97af38ee29f2d5938127f1d44b2` |
+
+Certificate trong cả hai capture đã được đối chiếu với `certs/server.crt`:
+SHA-256 trên DER là `2df73e9c8605b7678c7cc8de2f0c0eb10a2ba6da4d18bb059963e095c907ff1b`.
+Mỗi capture có đúng một TCP stream và không có block nhúng secrets (DSB).
+Chạy lại script sẽ thay capture/key log và các file text tương ứng; nếu sinh lại
+chứng chỉ thì phải capture lại trước khi dùng demo.
 
 ## 1. Cách tái lập
 
 PowerShell 1, server hợp lệ:
 
 ```powershell
-.\.venv\Scripts\python.exe server.py --tls 1.3 --cert valid
+python server.py --tls 1.3 --cert valid --port 8443
 ```
 
 PowerShell 2, capture, chạy client có key log, xuất minh chứng:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\capture_tls.ps1 -Tls 1.3
+powershell -ExecutionPolicy Bypass -File scripts\capture_tls.ps1 -Tls 1.3 -Python python
 ```
 
 Dừng server, khởi động lại với `--tls 1.2`, rồi chạy script với `-Tls 1.2`.
+Các lệnh trên dùng Python đã có trong PATH của máy capture.
 
 `scripts/capture_tls.ps1` thực hiện các bước sau:
 
@@ -35,12 +61,12 @@ Dừng server, khởi động lại với `--tls 1.2`, rồi chạy script với
 
 Script trả exit code 0 khi client thành công và stream giải mã chứa đúng message.
 
-Kết quả chạy trên fixture:
+Kết quả capture chính thức:
 
 | | TLS 1.2 | TLS 1.3 |
 | --- | --- | --- |
 | Version trong ServerHello | `tls.handshake.version = 0x0303` | `supported_versions = 0x0304` (legacy_version vẫn là 0x0303) |
-| Cipher suite | `0xc02f` = ECDHE-RSA-AES128-GCM-SHA256 | `0x1302` = TLS_AES_256_GCM_SHA384 |
+| Cipher suite | `0xc030` = ECDHE-RSA-AES256-GCM-SHA384 | `0x1302` = TLS_AES_256_GCM_SHA384 |
 | Plaintext `Hello TLS` khi chưa có key log | 0 frame | 0 frame |
 | Plaintext sau khi nạp key log (Follow TLS Stream) | 2 lần (gửi + echo) | 2 lần (gửi + echo) |
 
@@ -74,13 +100,14 @@ sau nó được mã hóa bằng khóa vừa thỏa thuận.
 | 1 | 4 | C → S | ClientHello (key_share, supported_versions, SNI=localhost) |
 | 2 | 6 | S → C | ServerHello, ChangeCipherSpec*, {EncryptedExtensions, Certificate, CertificateVerify, Finished} |
 | 3 | 8 | C → S | ChangeCipherSpec*, {Finished} |
-| sau handshake | 10, 12 | S → C | {NewSessionTicket} ×2 |
-| data | 14 / 16 | C → S / S → C | Application Data (`Hello TLS` / echo) |
+| sau handshake | 11, 14 | S → C | {NewSessionTicket} ×2 |
+| data | 10 / 16 | C → S / S → C | Application Data (`Hello TLS` / echo) |
 
 `{...}` là message được mã hóa bằng handshake traffic key. Client có thể gửi
 Application Data ngay sau Finished của mình ở flight 3, nên chỉ cần **1 RTT**
 (1→2). NewSessionTicket là message sau handshake và không chặn dữ liệu của
-client; client không dùng ticket này (không có resumption hay 0-RTT).
+client; ở lần capture này client đã gửi data tại frame 10, trước cả hai ticket
+(frame 11, 14). Client không dùng ticket này (không có resumption hay 0-RTT).
 
 \* ChangeCipherSpec trong TLS 1.3 là "middlebox compatibility mode" (RFC 8446
 §D.4). Đây là record giả một byte để middlebox cũ không chặn kết nối. Nó không
@@ -90,13 +117,27 @@ client; client không dùng ticket này (không có resumption hay 0-RTT).
 
 | Tiêu chí | TLS 1.2 | TLS 1.3 |
 | --- | --- | --- |
-| Flight TLS trước client Application Data | 4 (C, S, C, S) | 3 (C, S, C); client gửi data cùng lúc với flight 3 |
+| Flight TLS trước client Application Data | 4 (C, S, C, S) | 3 (C, S, C); client gửi data sau flight 3 |
 | RTT TLS trước client Application Data (không tính TCP) | 2 | 1 |
 | Session resumption / HelloRetryRequest trong capture | Không | Không |
 
-Thời gian tương đối trong capture loopback (TLS 1.2 từ frame 4 đến 10 khoảng
-4,0 ms; TLS 1.3 từ frame 4 đến 8 khoảng 4,9 ms) chủ yếu là chi phí xử lý mật mã,
-không phải độ trễ mạng. Số liệu so sánh chính thức lấy từ `benchmark.py` (M3).
+TLS 1.2 có Certificate và ServerKeyExchange trong full handshake. TLS 1.3 có
+Certificate/CertificateVerify, key_share X25519 trong ServerHello, không chọn
+PSK; mỗi capture chỉ có một ClientHello và một ServerHello, không có
+HelloRetryRequest hay extension early_data.
+
+Thời gian tương đối từ ClientHello đến Finished cuối trong capture loopback:
+TLS 1.2 từ frame 4 đến 10 là **6,7612 ms**; TLS 1.3 từ frame 4 đến 8 là
+**15,8641 ms**. Đây là một phiên mỗi phiên bản có bật capture/key log, gồm xử lý
+mật mã và lập lịch; không phải phép đo RTT mạng hay số đo `do_handshake()` của
+benchmark. Số liệu so sánh hiệu năng chính thức vẫn lấy từ `benchmark.py` (M3),
+không chạy lại benchmark trong lần capture này.
+
+Cả hai capture có client FIN, server Close Notify rồi client RST ở cuối;
+server ghi `shutdown error: [WinError 10053]` sau echo thành công. Kết quả đạt
+áp dụng cho handshake/xác minh chứng chỉ/echo/giải mã, không khẳng định đóng TLS
+sạch. Probe kiểm tra port trước capture gây một lỗi handshake EOF riêng trên
+server. Capture không có interface statistics block nên số gói drop không xác định.
 
 ## 3. So sánh trước và sau khi nạp key log
 
@@ -113,6 +154,9 @@ không phải độ trễ mạng. Số liệu so sánh chính thức lấy từ 
   hai chiều. Ai có key log thì giải mã được phiên đó, nên key log phải giữ cục bộ.
 
 ## 4. Ảnh chụp Wireshark cần làm thủ công cho demo
+
+**Trạng thái:** đã có hai capture/key log chính thức và bốn file text trước/sau;
+chưa chụp các ảnh PNG bên dưới trong lần chạy này.
 
 Làm trên capture chính thức (cổng 8443), lưu ảnh PNG vào thư mục này:
 
