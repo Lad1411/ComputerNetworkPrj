@@ -9,35 +9,32 @@ certificate.
 
 ## Môi trường thực tế
 
-- Windows 11 Home Single Language (NT 10.0.26200.0)
-- `py --version` → `Python 3.14.3`
-- `ssl.OPENSSL_VERSION` → `OpenSSL 3.0.18 30 Sep 2025`
-- `ssl.HAS_TLSv1_3` → `True`
+- Lần chạy chính thức ngày **2026-12-10**, timestamp trong bốn log từ
+  `2026-12-10T10:44:35+0700` đến `2026-12-10T10:44:37+0700`.
+- Windows, Python **3.12.7** (`Python312/python.exe` trong các lệnh đã ghi log).
+- Server chính thức `server.py`, bộ `certs/` đã có từ
+  `scripts/generate_certs.sh`; không tạo lại chứng chỉ trong lần chạy này.
+- TCP loopback `127.0.0.1:8443`, TLS `1.3`, SNI/tên xác minh `localhost`,
+  CA `certs/ca.crt`, cùng cấu hình cho cả ba cert mode.
+- TC01 và TC04 ghi nhận `TLSv1.3`, cipher `TLS_AES_256_GCM_SHA384`,
+  peer subject `commonName=localhost`, SAN `DNS:localhost`.
 
 ## Cách chạy
 
-Fixture phát triển hiện tại (`.dev-certs/`, dùng `dev_server.py` thay cho M2):
+Chạy tại gốc repo với bộ chứng chỉ chính thức hiện có:
 
 ```powershell
-$env:TLS_TEST_SERVER = ".dev-certs/dev_server.py"
-$env:TLS_TEST_CA     = ".dev-certs/ca.crt"
-py -m unittest -v tests.test_certificates
+Get-ChildItem Env:TLS_TEST* | Remove-Item
+Remove-Item Env:SSLKEYLOGFILE -ErrorAction SilentlyContinue
+$env:TLS_TEST_PORT = '8443'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+python -m unittest -v tests.test_certificates
 ```
 
-Sau khi merge hệ thống chính thức (M1 `scripts/generate_certs.sh` + M2
-`server.py`), chạy:
-
-```bash
-bash scripts/generate_certs.sh
-```
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest -v tests.test_certificates
-```
-
-Mặc định test dùng cổng `8543` (biến `TLS_TEST_PORT`) và TLS `1.3`
-(`TLS_TEST_TLS`) giống nhau cho cả ba cert mode. Nếu thiếu server script hoặc
-CA, toàn bộ module được skip rõ ràng (`setUpModule`).
+Không đặt `TLS_TEST_EVIDENCE_DIR`, `TLS_TEST_SERVER`, `TLS_TEST_CA` hay
+`TLS_TEST_TLS`: test dùng thư mục minh chứng mặc định `evidence/certificates/`,
+`server.py`, `certs/ca.crt`, TLS `1.3`. Riêng `TLS_TEST_PORT=8443` thay cổng
+test mặc định `8543` để kiểm thử hệ thống chính thức trên cổng yêu cầu.
 
 ## Kết quả TC01–TC04
 
@@ -46,31 +43,29 @@ client, exit code, stdout+stderr đầy đủ, output server).
 
 | Test | Cert mode | Kỳ vọng | Kết quả thực tế | Đạt |
 | --- | --- | --- | --- | --- |
-| TC01 | `valid` | handshake + echo OK, exit 0 | `exit 0`, `RESULT=OK`, echo `Hello TLS` | Đạt |
+| TC01 | `valid` | handshake + echo OK, exit 0 | `exit 0`, `RESULT=OK`, gửi/nhận `b'Hello TLS\n'`; không có dòng verify code/message | Đạt |
 | TC02 | `expired` | từ chối, exit 4, mã lỗi hết hạn | `exit 4`, `verify_code=10`, `verify_message=certificate has expired` | Đạt |
 | TC03 | `mismatch` | từ chối, exit 4, mã lỗi sai tên | `exit 4`, `verify_code=62`, `verify_message=Hostname mismatch, certificate is not valid for 'localhost'.` | Đạt |
-| TC04 | `valid` | baseline vẫn chạy sau hai lần lỗi, exit 0 | `exit 0`, `RESULT=OK` | Đạt |
+| TC04 | `valid` | baseline vẫn chạy sau hai lần lỗi, exit 0 | `exit 0`, `RESULT=OK`, gửi/nhận `b'Hello TLS\n'`; không có dòng verify code/message | Đạt |
 
-Tổng: `Ran 4 tests ... OK` (chạy bằng cả `py -m unittest -v tests.test_certificates`
-và `py tests/test_certificates.py`).
+Tổng lần chạy trên: **4 test đạt, 0 lỗi, 0 thất bại, 0 skip**;
+`Ran 4 tests in 2.861s`, `OK`, exit code của unittest **0**.
 
 ## Vì sao lỗi đúng nguyên nhân
 
-- **TC02 `expired` — `X509_V_ERR_CERT_HAS_EXPIRED` (10):** chứng chỉ được ký với
-  `notAfter` ở quá khứ (2024-02-01) trong khi thời điểm chạy là 2026; OpenSSL so
-  `notBefore`/`notAfter` với đồng hồ hiện tại nên báo `certificate has expired`.
-  Không chỉnh giờ hệ thống — ngày hết hạn nằm ngay trong cert.
-- **TC03 `mismatch` — `X509_V_ERR_HOSTNAME_MISMATCH` (62):** SAN của cert chỉ có
-  `DNS:wrong.local`, không có `localhost`, trong khi client đặt
-  `server_hostname=localhost`; quá trình kiểm tra tên không khớp nên báo
-  `Hostname mismatch ...`.
-- Cả hai cert lỗi đều do **cùng CA ký** với cert hợp lệ, nên chuỗi tin cậy vẫn
-  đúng; lỗi chỉ đến từ đúng điều kiện cần thử (hạn dùng / tên), không phải do
-  CA hay chain. TC04 hợp lệ lại sau hai lần lỗi chứng minh server và handshake
-  vẫn hoạt động bình thường.
+- **TC02 `expired`:** [log TC02](../evidence/certificates/TC02_expired.log)
+  ghi `return code: 4`, `RESULT=CERT_VERIFY`, `verify_code=10` và
+  `verify_message=certificate has expired`.
+- **TC03 `mismatch`:** [log TC03](../evidence/certificates/TC03_mismatch.log)
+  ghi `return code: 4`, `RESULT=CERT_VERIFY`, `verify_code=62` và
+  `verify_message=Hostname mismatch, certificate is not valid for 'localhost'.`.
+- Hai lỗi được phân loại bằng exit code xác minh chứng chỉ **4**, không phải
+  lỗi TCP/TLS/echo (3/5/6). TC04 gửi/nhận đúng echo sau TC02 và TC03 với cùng
+  CA, hostname, phiên bản TLS và cổng.
 
 ## Lưu ý
 
-Kết quả hiện tại chạy trên fixture phát triển `.dev-certs/` và server thay thế;
-phải chạy lại trên hệ thống đã merge (`server.py` + `scripts/generate_certs.sh`
-của Đức) trước khi bảo vệ.
+Log server có `UNEXPECTED_EOF_WHILE_READING` ở kết nối probe TCP trước kết nối
+TLS của client. TC01/TC04 còn ghi `shutdown error: [WinError 10054]` sau dòng
+echo thành công. Kết luận đạt ở đây áp dụng cho xác minh chứng chỉ và echo
+được test kiểm tra; không khẳng định đóng TLS sạch.
