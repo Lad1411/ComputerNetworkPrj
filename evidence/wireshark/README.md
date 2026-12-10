@@ -103,7 +103,7 @@ sau nó được mã hóa bằng khóa vừa thỏa thuận.
 | sau handshake | 11, 14 | S → C | {NewSessionTicket} ×2 |
 | data | 10 / 16 | C → S / S → C | Application Data (`Hello TLS` / echo) |
 
-`{...}` là message được mã hóa bằng handshake traffic key. Client có thể gửi
+`{...}` là message được mã hóa: handshake traffic key cho flight 2–3, application traffic key cho NewSessionTicket (RFC 8446 §4.6). Client có thể gửi
 Application Data ngay sau Finished của mình ở flight 3, nên chỉ cần **1 RTT**
 (1→2). NewSessionTicket là message sau handshake và không chặn dữ liệu của
 client; ở lần capture này client đã gửi data tại frame 10, trước cả hai ticket
