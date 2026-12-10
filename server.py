@@ -3,9 +3,11 @@
 import argparse
 import socket
 import ssl
+import time
 
 VERSIONS = {"1.2": ssl.TLSVersion.TLSv1_2, "1.3": ssl.TLSVersion.TLSv1_3}
 CERTIFICATES = {"valid": "server.crt", "expired": "expired.crt", "mismatch": "mismatched.crt"}
+MAX_LINE_LENGTH = 64 * 1024
 
 
 def main() -> int:
@@ -38,17 +40,26 @@ def main() -> int:
                     try:
                         raw.settimeout(5.0)
                         with context.wrap_socket(raw, server_side=True) as tls:
+                            deadline = time.monotonic() + 5.0
                             print(f"[server] negotiated: {tls.version()}, cipher={tls.cipher()[0]}", flush=True)
                             stage = "echo"
                             data = bytearray()
                             while b"\n" not in data:
+                                remaining = deadline - time.monotonic()
+                                if remaining <= 0:
+                                    raise TimeoutError("line read deadline exceeded")
+                                tls.settimeout(remaining)
                                 chunk = tls.recv(4096)
                                 if not chunk:
                                     print(f"[server] EOF before newline ({len(data)} bytes)", flush=True)
                                     break
                                 data.extend(chunk)
+                                if len(data) > MAX_LINE_LENGTH and b"\n" not in data[:MAX_LINE_LENGTH]:
+                                    print(f"[server] line exceeds {MAX_LINE_LENGTH} bytes", flush=True)
+                                    break
                             else:
                                 line = bytes(data[:data.index(b"\n") + 1])
+                                tls.settimeout(5.0)
                                 tls.sendall(line)
                                 print(f"[server] echo: {line!r}", flush=True)
                                 stage = "shutdown"
