@@ -11,3 +11,4 @@ ca-work/
 captures/*keys*.log
 captures/*.pcapng
 captures/*.pcap
+.test-logs/
