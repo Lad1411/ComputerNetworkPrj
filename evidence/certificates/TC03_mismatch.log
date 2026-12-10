@@ -1,0 +1,18 @@
+# certificate test evidence
+test: TC03
+mode: mismatch
+timestamp: 2026-12-09T23:47:23+0700
+server command: C:\Users\MHC\AppData\Local\Python\pythoncore-3.14-64\python.exe .dev-certs/dev_server.py --host 127.0.0.1 --port 8543 --tls 1.3 --cert mismatch
+client command: C:\Users\MHC\AppData\Local\Python\pythoncore-3.14-64\python.exe client.py --host 127.0.0.1 --port 8543 --hostname localhost --ca .dev-certs/ca.crt --tls 1.3 --message "Hello TLS"
+return code: 4
+
+----- client stdout -----
+[client] target: 127.0.0.1:8543 (hostname=localhost, tls=1.3, ca=.dev-certs/ca.crt)
+[client] verify_code=62 verify_message=Hostname mismatch, certificate is not valid for 'localhost'.
+RESULT=CERT_VERIFY
+----- client stderr -----
+[client] error: certificate verification failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'localhost'. (_ssl.c:1081)
+----- server output -----
+[dev_server] listening 127.0.0.1:8543 tls=1.3 cert=mismatch
+[dev_server] ('127.0.0.1', 58956) error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
+[dev_server] ('127.0.0.1', 58957) error: [SSL: SSLV3_ALERT_BAD_CERTIFICATE] sslv3 alert bad certificate (_ssl.c:1081)

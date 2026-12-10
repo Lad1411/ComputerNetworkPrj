@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.key
+*.pem
+*.p12
+*.pfx
+certs/
+.dev-certs/
+ca-work/
+captures/*keys*.log
+captures/*.pcapng
+captures/*.pcap
