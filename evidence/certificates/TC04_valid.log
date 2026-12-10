@@ -1,13 +1,13 @@
 # certificate test evidence
 test: TC04
 mode: valid
-timestamp: 2026-12-09T23:47:24+0700
-server command: C:\Users\MHC\AppData\Local\Python\pythoncore-3.14-64\python.exe .dev-certs/dev_server.py --host 127.0.0.1 --port 8543 --tls 1.3 --cert valid
-client command: C:\Users\MHC\AppData\Local\Python\pythoncore-3.14-64\python.exe client.py --host 127.0.0.1 --port 8543 --hostname localhost --ca .dev-certs/ca.crt --tls 1.3 --message "Hello TLS"
+timestamp: 2026-12-10T10:44:37+0700
+server command: C:\Users\Admin\AppData\Local\Programs\Python\Python312\python.exe server.py --host 127.0.0.1 --port 8443 --tls 1.3 --cert valid
+client command: C:\Users\Admin\AppData\Local\Programs\Python\Python312\python.exe client.py --host 127.0.0.1 --port 8443 --hostname localhost --ca certs/ca.crt --tls 1.3 --message "Hello TLS"
 return code: 0
 
 ----- client stdout -----
-[client] target: 127.0.0.1:8543 (hostname=localhost, tls=1.3, ca=.dev-certs/ca.crt)
+[client] target: 127.0.0.1:8443 (hostname=localhost, tls=1.3, ca=certs/ca.crt)
 [client] tls.version(): TLSv1.3
 [client] tls.cipher(): TLS_AES_256_GCM_SHA384
 [client] peer subject: commonName=localhost
@@ -18,6 +18,10 @@ RESULT=OK
 ----- client stderr -----
 
 ----- server output -----
-[dev_server] listening 127.0.0.1:8543 tls=1.3 cert=valid
-[dev_server] ('127.0.0.1', 58959) error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1081)
-[dev_server] ('127.0.0.1', 58960) TLSv1.3 TLS_AES_256_GCM_SHA384
+[server] listening on 127.0.0.1:8443, TLS 1.3, cert=valid
+[server] connection: ('127.0.0.1', 33620)
+[server] handshake error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)
+[server] connection: ('127.0.0.1', 33621)
+[server] negotiated: TLSv1.3, cipher=TLS_AES_256_GCM_SHA384
+[server] echo: b'Hello TLS\n'
+[server] shutdown error: [WinError 10054] An existing connection was forcibly closed by the remote host
