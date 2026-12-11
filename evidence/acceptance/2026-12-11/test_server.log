@@ -1,0 +1,26 @@
+test_all_certs_share_server_key (tests.test_server.TestM1Certificates.test_all_certs_share_server_key) ... ok
+test_ca_valid_on_defense_day (tests.test_server.TestM1Certificates.test_ca_valid_on_defense_day) ... ok
+test_expired_fails_only_on_date (tests.test_server.TestM1Certificates.test_expired_fails_only_on_date) ... ok
+test_extensions (tests.test_server.TestM1Certificates.test_extensions) ... ok
+test_mismatch_fails_only_on_hostname (tests.test_server.TestM1Certificates.test_mismatch_fails_only_on_hostname) ... ok
+test_valid_verifies (tests.test_server.TestM1Certificates.test_valid_verifies) ... ok
+test_cert_modes_load (tests.test_server.TestM2Server.test_cert_modes_load) ... ok
+test_line_split_across_records_and_utf8 (tests.test_server.TestM2Server.test_line_split_across_records_and_utf8) ... ok
+test_logs_version_and_cipher (tests.test_server.TestM2Server.test_logs_version_and_cipher) ... ok
+test_oversized_line_is_rejected (tests.test_server.TestM2Server.test_oversized_line_is_rejected) ... ok
+test_slow_client_is_dropped (tests.test_server.TestM2Server.test_slow_client_is_dropped) ... ok
+test_survives_bad_clients (tests.test_server.TestM2Server.test_survives_bad_clients) ... ok
+test_tls12_echo_ecdhe_aead (tests.test_server.TestM2Server.test_tls12_echo_ecdhe_aead) ... ok
+test_tls13_echo (tests.test_server.TestM2Server.test_tls13_echo) ... ok
+test_version_pinned (tests.test_server.TestM2Server.test_version_pinned) ... ok
+test_csv_per_version (tests.test_server.TestM3Benchmark.test_csv_per_version) ... ok
+test_does_not_touch_other_output (tests.test_server.TestM3Benchmark.test_does_not_touch_other_output) ... ok
+test_fails_on_cert_error (tests.test_server.TestM3Benchmark.test_fails_on_cert_error) ... ok
+test_fails_when_server_down (tests.test_server.TestM3Benchmark.test_fails_when_server_down) ... ok
+test_ignores_inherited_keylog (tests.test_server.TestM3Benchmark.test_ignores_inherited_keylog) ... ok
+test_version_mismatch_fails (tests.test_server.TestM3Benchmark.test_version_mismatch_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 21.473s
+
+OK

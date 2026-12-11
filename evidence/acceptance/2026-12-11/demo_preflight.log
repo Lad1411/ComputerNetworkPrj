@@ -1,0 +1,73 @@
+subject=CN=TLS Project Private CA
+issuer=CN=TLS Project Private CA
+notBefore=Dec 10 02:24:27 2026 GMT
+notAfter=Dec  7 02:24:27 2036 GMT
+subject=CN=localhost
+issuer=CN=TLS Project Private CA
+notBefore=Dec 10 02:24:28 2026 GMT
+notAfter=Dec 10 02:24:28 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:localhost
+certs/server.crt: OK
+
+DEMO tls=1.2 cert=valid exit=0
+[client] target: 127.0.0.1:8443 (hostname=localhost, tls=1.2, ca=certs/ca.crt)
+[client] tls.version(): TLSv1.2
+[client] tls.cipher(): ECDHE-RSA-AES256-GCM-SHA384
+[client] peer subject: commonName=localhost
+[client] peer SAN: DNS:localhost
+[client] sent: b'Hello TLS\n'
+[client] received: b'Hello TLS\n'
+RESULT=OK
+
+DEMO tls=1.3 cert=valid exit=0
+[client] target: 127.0.0.1:8443 (hostname=localhost, tls=1.3, ca=certs/ca.crt)
+[client] tls.version(): TLSv1.3
+[client] tls.cipher(): TLS_AES_256_GCM_SHA384
+[client] peer subject: commonName=localhost
+[client] peer SAN: DNS:localhost
+[client] sent: b'Hello TLS\n'
+[client] received: b'Hello TLS\n'
+RESULT=OK
+
+DEMO tls=1.3 cert=expired exit=4
+[client] target: 127.0.0.1:8443 (hostname=localhost, tls=1.3, ca=certs/ca.crt)
+[client] verify_code=10 verify_message=certificate has expired
+RESULT=CERT_VERIFY
+[client] error: certificate verification failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1000)
+
+DEMO tls=1.3 cert=mismatch exit=4
+[client] target: 127.0.0.1:8443 (hostname=localhost, tls=1.3, ca=certs/ca.crt)
+[client] verify_code=62 verify_message=Hostname mismatch, certificate is not valid for 'localhost'.
+RESULT=CERT_VERIFY
+[client] error: certificate verification failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'localhost'. (_ssl.c:1000)
+
+CAPTURE tls=12 frames=19 plaintext_before=0 plaintext_after=2
+
+===================================================================
+Follow: tls,ascii
+Filter: tls.stream eq 0
+Node 0: 127.0.0.1:41732
+Node 1: 127.0.0.1:8443
+10
+Hello TLS
+
+	10
+Hello TLS
+
+===================================================================
+
+CAPTURE tls=13 frames=21 plaintext_before=0 plaintext_after=2
+
+===================================================================
+Follow: tls,ascii
+Filter: tls.stream eq 0
+Node 0: 127.0.0.1:8443
+Node 1: 127.0.0.1:41674
+	10
+Hello TLS
+
+10
+Hello TLS
+
+===================================================================
