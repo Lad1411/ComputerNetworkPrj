@@ -15,7 +15,7 @@ Code M1–M6 đã merge vào `main` qua [PR #1](https://github.com/Lad1411/Compu
 - [Kết quả certificate M5](results/certificate_tests.md): valid/expired/mismatch và mã xác minh.
 - [Benchmark M3](results/handshake_comparison.md): 30 mẫu/phiên bản, mean/median, flight và giới hạn localhost.
 - [Minh chứng Wireshark M6](evidence/wireshark/README.md): capture chính thức, trước/sau key log, hướng dẫn chụp ảnh.
-- [Slide phần Đức — PowerPoint](docs/slides/TLS_Duc.pptx) · [PDF](docs/slides/TLS_Duc.pdf) · [Lời thoại, demo và hỏi đáp](docs/Duc_Defense_Guide.md).
+- [Slide phần Đức — PowerPoint](docs/slides/TLS_Duc.pptx) · [PDF](docs/slides/TLS_Duc.pdf) · [Hướng dẫn bảo vệ cả nhóm](docs/Defense_Guide.md).
 - [Học lý thuyết](theory/TLS_Learning_Hub.html) · [Phân công và kế hoạch](docs/TLS_Project_Work_assignment.md).
 
 Các checkbox trong tài liệu phân công là kế hoạch ban đầu; xem báo cáo và log để xác định kết quả thực tế. Ảnh Wireshark thủ công của M6 và việc diễn tập trên máy bảo vệ vẫn cần hai thành viên hoàn tất.
@@ -185,7 +185,7 @@ Capture và key log chỉ có trên máy đã chạy, không đi kèm `git clone
 
 ## 8. Bảo vệ và cấu trúc repo
 
-[Hướng dẫn phần Đức](docs/Duc_Defense_Guide.md) có lời thoại 2 phút 30 giây, demo 2 phút 30 giây, lệnh copy/paste, câu hỏi dự kiến và phương án dự phòng. Kế hoạch nhóm: 5 phút lý thuyết + 5 phút demo + 5 phút hỏi đáp, ngày 23/12/2026 theo tài liệu phân công.
+[Hướng dẫn bảo vệ](docs/Defense_Guide.md) có lời thoại và demo của Đức và Vĩnh (mỗi người 2 phút 30 giây mỗi phần), việc còn phải làm, lệnh copy/paste, câu hỏi dự kiến và phương án dự phòng. Kế hoạch nhóm: 5 phút lý thuyết + 5 phút demo + 5 phút hỏi đáp, ngày 23/12/2026 theo tài liệu phân công.
 
 ```text
 server.py / client.py        TLS echo một dòng

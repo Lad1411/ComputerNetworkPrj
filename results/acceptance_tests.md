@@ -71,7 +71,7 @@ Toàn bộ **13 file** trong bộ cert/capture/CSV được kiểm tra checksum 
 
 - [README gốc](../README.md): setup, CLI, test, benchmark, Wireshark và tài liệu liên quan.
 - [Ba slide phần Đức](../docs/slides/TLS_Duc.pptx), [PDF dự phòng](../docs/slides/TLS_Duc.pdf): TLS, ECDHE/xác thực, 2 RTT/1 RTT và median đo thật.
-- [Hướng dẫn bảo vệ](../docs/Duc_Defense_Guide.md): lời thoại, demo, 18 câu hỏi và phương án dự phòng.
+- [Hướng dẫn bảo vệ](../docs/Defense_Guide.md): lời thoại, demo, 18 câu hỏi và phương án dự phòng.
 
 PPTX đã được mở và xuất bằng **Microsoft PowerPoint 16.0** thành PDF 3 trang và ba ảnh PNG 1920×1080. Đã xem cả ba ảnh, kiểm tra chữ tiếng Việt, sơ đồ và số liệu; đo text frame không còn tràn chiều cao. Mỗi slide có speaker notes; median trên slide được tính trực tiếp từ CSV. Các liên kết file trong README/hướng dẫn/báo cáo đã kiểm tra tồn tại. [Kết quả kiểm tra tài liệu](../evidence/acceptance/2026-12-11/delivery_checks.json).
 
