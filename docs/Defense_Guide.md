@@ -13,12 +13,11 @@ Buổi bảo vệ: 23/12/2026, offline. Thể thức: 5 phút lý thuyết, 5 ph
 
 **Vĩnh**
 - [ ] Review và sửa phần của Vĩnh trong file này (mục 2.2, 3.2, 4.2).
-- [ ] Làm 2 slide: slide 4 (Certificate/PKI) và slide 5 (TLS 1.3 handshake), 16:9, gửi Đức ghép.
+- [ ] Review slide 4–5 trong [docs/slides/TLS_Defense.pdf](slides/TLS_Defense.pdf).
 - [ ] Chụp 7 ảnh PNG Wireshark theo [M6 §4](../evidence/wireshark/README.md#4-ảnh-chụp-wireshark-cần-làm-thủ-công-cho-demo), commit vào `evidence/wireshark/`.
 - [ ] Tự tập lý thuyết 2:30 và demo 2:30 có bấm giờ, nhất là đoạn nạp key log trong Wireshark (mục 3.2).
 
 **Đức**
-- [ ] Ghép 3 slide Đức với 2 slide Vĩnh; thống nhất font, tỉ lệ 16:9 và lúc chuyển người.
 - [ ] Tự tập lý thuyết 2:30 và demo 2:30 có bấm giờ; lượt đầu đọc notes, lượt sau chỉ nhìn từ khóa.
 
 **Cả hai**
@@ -29,7 +28,7 @@ Buổi bảo vệ: 23/12/2026, offline. Thể thức: 5 phút lý thuyết, 5 ph
 
 ## 1. Mở trước khi trình bày
 
-- [Slide PowerPoint](slides/TLS_Duc.pptx) có speaker notes; [PDF](slides/TLS_Duc.pdf) để dự phòng. Ba trang của Đức đứng trước hai trang của Vĩnh.
+- [Slide Beamer — PDF](slides/TLS_Defense.pdf), 16:9: một trang bìa, ba slide của Đức rồi hai slide của Vĩnh. [Nguồn LaTeX và cách build](slides/beamer/README.md); lời thoại ở mục 2 bên dưới.
 - [Bảng benchmark](../results/handshake_comparison.md), hai CSV gốc và [bảng flight M6](../evidence/wireshark/README.md#2-các-flight-quan-sát-được).
 - `certs/` và `captures/` hiện có. Không sinh lại trước demo vì capture đang gắn với bộ chứng chỉ này.
 

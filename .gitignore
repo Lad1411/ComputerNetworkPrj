@@ -13,3 +13,14 @@ captures/*.pcapng
 captures/*.pcap
 .test-logs/
 .validation/
+docs/slides/beamer/*.aux
+docs/slides/beamer/*.log
+docs/slides/beamer/*.nav
+docs/slides/beamer/*.out
+docs/slides/beamer/*.snm
+docs/slides/beamer/*.toc
+docs/slides/beamer/*.fls
+docs/slides/beamer/*.fdb_latexmk
+docs/slides/beamer/*.synctex.gz
+docs/slides/beamer/*.vrb
+docs/slides/beamer/*.xdv
