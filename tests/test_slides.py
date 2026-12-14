@@ -92,6 +92,13 @@ class SlideDeckTests(unittest.TestCase):
                      "CertificateVerify", "Finished", "0x0304", "0x0303", "Hello TLS"):
             self.assertIn(fact, slide)
 
+    def test_uses_hust_brand_fonts(self):
+        # HUST brand manual: Avant Garde (TeX Gyre Adventor) titles, Lato body.
+        names = {font[3] for page in self.doc for font in page.get_fonts()}
+        self.assertTrue(any("Adventor" in n for n in names), names)
+        self.assertTrue(any("Lato" in n for n in names), names)
+        self.assertFalse(any("Arial" in n for n in names), names)
+
     def test_fonts_are_embedded(self):
         for number, page in enumerate(self.doc, 1):
             for font in page.get_fonts():

@@ -2,11 +2,12 @@
 
 Upstream: [HUST-Beamer-Theme](https://github.com/k1m1nonawa4869/HUST-Beamer-Theme),
 nhánh `vanetta-fork`, commit `2e9214dda936c5e4922df190dc3f1088a9f3cb5d`.
-Vendored sáu file `source/*.sty` và ba PNG cần dùng trong `assets/`.
+Vendored sáu file `source/*.sty` và ba PNG cần dùng trong `assets/`,
+giữ nguyên upstream, không sửa theme.
 
-Chỉnh sửa theme duy nhất: bỏ dependency `colortbl` trong `hust-core.sty` vì
-bộ MiKTeX hiện có thiếu gói này, còn deck không dùng bảng tô màu ô.
-Font được chọn bằng `font=arial,titlefont=same`; không sửa font của theme.
+Font HUST: Lato cho nội dung, TeX Gyre Adventor cho tiêu đề
+(`font=lato,titlefont=avantgarde`). Bộ TeX trên máy build cần các gói
+`lato`, `tex-gyre`, `colortbl`.
 
 Từ `docs/slides/beamer`, chạy trong Git Bash:
 
