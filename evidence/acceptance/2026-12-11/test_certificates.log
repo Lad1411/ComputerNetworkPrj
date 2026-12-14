@@ -1,0 +1,9 @@
+test_tc01_valid (tests.test_certificates.CertificateTests.test_tc01_valid) ... ok
+test_tc02_expired (tests.test_certificates.CertificateTests.test_tc02_expired) ... ok
+test_tc03_mismatch (tests.test_certificates.CertificateTests.test_tc03_mismatch) ... ok
+test_tc04_valid_after_failures (tests.test_certificates.CertificateTests.test_tc04_valid_after_failures) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.155s
+
+OK

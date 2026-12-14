@@ -11,7 +11,7 @@
 
 **Bảo vệ:** 5 phút lý thuyết + 5 phút demo + 5 phút hỏi đáp. Lịch của nhóm theo đề đã cung cấp: 23/12/2026, offline.
 
-Tài liệu này là kế hoạch thực hiện, chưa phải kết quả triển khai. Hai thành viên học toàn bộ 5 chương của `TLS_Learning_Hub_Updated.html`; không chia lý thuyết thành hai phần chỉ một người biết.
+Tài liệu này là kế hoạch thực hiện; checkbox chưa phản ánh toàn bộ kết quả triển khai. Trạng thái được đối chiếu ngày 11/12/2026 tại [README](../README.md) và [báo cáo nghiệm thu](../results/acceptance_tests.md). Hai thành viên học toàn bộ 5 chương của [TLS_Learning_Hub.html](../theory/TLS_Learning_Hub.html); không chia lý thuyết thành hai phần chỉ một người biết.
 
 ## 1. Phạm vi và phân chia công việc
 

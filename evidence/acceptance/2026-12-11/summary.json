@@ -1,0 +1,45 @@
+{
+  "started_at": "2026-12-11T16:16:40.151154+07:00",
+  "source_commit": "59276068f9c951effb8870cc6ea41d2f529eac16",
+  "branch": "chore/post-merge-evidence",
+  "python": "3.12.7 (tags/v3.12.7:0b05ead, Oct  1 2024, 03:06:41) [MSC v.1941 64 bit (AMD64)]",
+  "python_executable": "C:\\Users\\Admin\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "openssl_python": "OpenSSL 3.0.15 3 Sep 2024",
+  "openssl_cli_path": "C:\\Program Files\\Git\\mingw64\\bin\\openssl.EXE",
+  "openssl_cli_version": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+  "suite_results": [
+    {
+      "module": "tests.test_server",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "successful": true,
+      "elapsed_seconds": 21.495
+    },
+    {
+      "module": "tests.test_certificates",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "successful": true,
+      "elapsed_seconds": 3.164
+    }
+  ],
+  "preserved_artifacts": true,
+  "artifact_hashes": {
+    "certs\\ca.crt": "d556dc1f7ecc44ed37dac3522cad9b1ffd55566dca52ee8c482285668d0f8a98",
+    "certs\\expired.crt": "63387a7fe946ec00972b93b312df0c37eca6de80b81621e8f0a734477d13cc71",
+    "certs\\mismatched.crt": "4d65f5993d22231c4860622616a9f7aed01257f793dbc8c445c9aaddc5e6db51",
+    "certs\\server.crt": "f1f71d86b5ac56d7138f2f66eddc4600c12391539095139d464a3c30cff1961d",
+    "certs\\server.csr": "6415b7642b606c9463ffdb45c88bc649ded5c5edb5b5473f412c34eec1a0f6fe",
+    "captures\\tls12.pcapng": "02078b65bd74740bfc6702efcd1f7cf15456c06e595d96f95b905dbd652302d1",
+    "captures\\tls13.pcapng": "57ff0d6329fac4309b230cb4538e3016ae07a97af38ee29f2d5938127f1d44b2",
+    "results\\handshake_tls12.csv": "d452515e34a6500aeba13ff3074fe082c80fb697bce117f930657fd9a12b8d7c",
+    "results\\handshake_tls13.csv": "f045815de83ecb11d8b1b503e92b4624fc525214d358b8e3b592aeca4165a258"
+  },
+  "finished_at": "2026-12-11T16:17:05.473379+07:00",
+  "preserved_file_count": 13
+}

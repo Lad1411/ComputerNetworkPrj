@@ -1,0 +1,44 @@
+{
+  "demo_checks": [
+    {
+      "tls": "1.2",
+      "mode": "valid",
+      "client_exit": 0,
+      "passed": true
+    },
+    {
+      "tls": "1.3",
+      "mode": "valid",
+      "client_exit": 0,
+      "passed": true
+    },
+    {
+      "tls": "1.3",
+      "mode": "expired",
+      "client_exit": 4,
+      "passed": true
+    },
+    {
+      "tls": "1.3",
+      "mode": "mismatch",
+      "client_exit": 4,
+      "passed": true
+    }
+  ],
+  "capture_checks": [
+    {
+      "tls": "12",
+      "frames": 19,
+      "plaintext_without_keys": 0,
+      "plaintext_in_decrypted_stream": 2,
+      "passed": true
+    },
+    {
+      "tls": "13",
+      "frames": 21,
+      "plaintext_without_keys": 0,
+      "plaintext_in_decrypted_stream": 2,
+      "passed": true
+    }
+  ]
+}
