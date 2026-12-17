@@ -1,8 +1,9 @@
 # M6 — Capture và giải mã TLS bằng Wireshark (R3, R4; hỗ trợ R6)
 
 Thư mục này chứa minh chứng không có secrets: kết quả `tshark` dạng text.
-Ảnh chụp Wireshark cho demo còn cần làm theo mục 4. File `captures/*.pcapng` và
-`captures/*_keys.log` chỉ lưu cục bộ (đã nằm trong `.gitignore`), không commit.
+Ảnh chụp Wireshark cho demo nằm ở mục 4. File `captures/*.pcapng`,
+`captures/*_keys.log` và `certs/*.crt` của lần capture này đã được commit (thêm bằng
+`git add -f`) để mở lại trong Wireshark; private key `certs/*.key` vẫn chỉ lưu cục bộ.
 
 Các file `tls12_*.txt`, `tls13_*.txt` đã được capture lại ngày **2026-12-10** trên
 hệ thống chính thức sau merge PR #2 (`main` tại `b7859a6`; nhánh chạy
@@ -155,8 +156,10 @@ server. Capture không có interface statistics block nên số gói drop không
 
 ## 4. Ảnh chụp Wireshark cần làm thủ công cho demo
 
-**Trạng thái:** đã có hai capture/key log chính thức và bốn file text trước/sau;
-chưa chụp các ảnh PNG bên dưới trong lần chạy này.
+**Trạng thái:** đã chụp đủ 7 ảnh PNG bên dưới ngày 17/12/2026 và lưu trong thư mục
+này (ảnh "before" chụp với Preferences TLS trống key log, đã cắt thanh taskbar
+Windows). Ảnh chụp trên lần capture 8443 của Vĩnh ngày 17/12/2026; các frame
+flight/data khớp bảng §2 (ticket đầu có thể lệch 1 frame do đua Ack/ticket).
 
 Làm trên capture chính thức (cổng 8443), lưu ảnh PNG vào thư mục này:
 
