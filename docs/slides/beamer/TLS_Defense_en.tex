@@ -1,0 +1,246 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{fontspec}
+\usepackage[
+  color=blue,lang=en,font=lato,titlefont=avantgarde,
+  titlepage=cover,logomode=image,footerlogo=mark,
+  bar=thin,sectionpage=none,numbering=fraction,
+  progressbar=off,framebg=off,slogan=off,footermeta=on,
+  footertitle={Project 26 · TLS},footerdate={23/12/2026}
+]{source/beamerthemeHUST}
+\usepackage{array,booktabs}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 % no mid-word breaks in diagram labels
+\usetikzlibrary{arrows.meta,calc}
+\setbeamerfont{frametitle}{size=\large}
+\setbeamerfont{author}{size=\normalsize}
+\setbeamerfont{institute}{size=\normalsize}
+\setbeamerfont{date}{size=\normalsize}
+\setbeamerfont{footermeta}{size=\fontsize{10}{11}\selectfont}
+\setbeamerfont{page number in head/foot}{size=\fontsize{10}{11}\selectfont}
+% Emit space glyphs so copied Vietnamese headings retain normal word boundaries.
+\ExplSyntaxOn
+\NewDocumentCommand\TLSFrameTitle{m}{
+  \group_begin:
+  \tl_set:Nn\l_tmpa_tl{#1}
+  \sys_if_engine_xetex:T{
+    \XeTeXgenerateactualtext=1
+    \tl_replace_all:Nnn\l_tmpa_tl{~}{\XeTeXglyph\XeTeXcharglyph32\relax}
+  }
+  \tl_use:N\l_tmpa_tl
+  \group_end:
+}
+\ExplSyntaxOff
+\pdfstringdefDisableCommands{\def\TLSFrameTitle#1{#1}}
+\tikzset{
+  every node/.style={font=\normalsize,align=center,inner sep=3pt},
+  box/.style={draw=hustmain!25,fill=hustmain!6,rounded corners=2pt},
+  endpoint/.style={box,fill=hustmain,text=white,minimum height=1.25cm},
+  flow/.style={-{Stealth[length=5pt]},thick,draw=hustmain},
+  label/.style={fill=white,inner sep=2pt,text=hustmain},
+  flight label/.style={label,outer ysep=3pt},
+  heading/.style={font=\normalsize\bfseries,text=hustmain},
+  lifeline/.style={draw=hustmain!35,dashed}
+}
+\title[Project 26 · TLS]{\texorpdfstring
+  {\NoCaseChange{Project 26\\Transport Layer Security}}
+  {Project 26 - Transport Layer Security}}
+\author{Lê Anh Đức 202417112\\[3pt]Lê Đình Vĩnh 202417221}
+\institute{Hanoi University of Science and Technology}
+\date{23/12/2026}
+
+\begin{document}
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}
+
+% Slides 1--3 port scripts/build_defense_slides.py (before its removal).
+\hustsetup{footerauthor={Đức}}
+\begin{frame}[t]{\TLSFrameTitle{TLS protects data over TCP}}
+\centering
+\begin{tikzpicture}
+  \path[use as bounding box] (0,0) rectangle (15,6.15);
+  \node[anchor=north west,align=left,text=HUSTGrey] at (0,6.1)
+    {One-line echo lab · loopback 127.0.0.1:8443\\Server authenticated by a Private CA};
+  \node[endpoint,text width=3.0cm] (client) at (1.65,4.35)
+    {\textbf{CLIENT}\\Trusts ca.crt\\Checks localhost};
+  \node[endpoint,text width=3.0cm] (server) at (8.15,4.35)
+    {\textbf{SERVER}\\Holds server.key\\Sends certificate};
+  \draw[flow] (3.4,4.65) -- node[label,above]{Hello TLS} (6.4,4.65);
+  \draw[flow] (6.4,4.0) -- node[label,above]{echo} (3.4,4.0);
+  \node[box,minimum width=4.4cm,minimum height=.55cm] at (12.6,5.0) {Echo application};
+  \node[box,fill=hustmain!15,heading,minimum width=4.4cm,minimum height=.55cm] at (12.6,4.35) {TLS};
+  \node[box,minimum width=4.4cm,minimum height=.55cm] at (12.6,3.7) {TCP $\rightarrow$ IP};
+  \node[text=HUSTGrey] at (12.6,3.1) {TLS runs on top of TCP};
+  \node[box,text width=4.3cm,minimum height=1.65cm] at (2.4,1.6)
+    {\textbf{\color{hustmain}CONFIDENTIALITY}\\[6pt]Content is encrypted\\with session keys.};
+  \node[box,text width=4.3cm,minimum height=1.65cm] at (7.5,1.6)
+    {\textbf{\color{hustmain}INTEGRITY}\\[6pt]Tampered data\\is detected.};
+  \node[box,text width=4.3cm,minimum height=1.65cm] at (12.6,1.6)
+    {\textbf{\color{hustmain}AUTHENTICATION}\\[6pt]The client verifies\\the server's identity.};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{ECDHE creates the secret; a signature authenticates the server}}
+\centering
+\begin{tikzpicture}
+  \path[use as bounding box] (0,0) rectangle (15,6.15);
+  \node[anchor=north west,align=left,text=HUSTGrey] at (0,6.1)
+    {Full TLS 1.3 handshake in the lab\\Ephemeral keys and the certificate key have separate roles};
+  \node[endpoint,text width=3.2cm] at (1.75,4.05)
+    {\textbf{CLIENT}\\Ephemeral ECDHE\\key pair};
+  \node[endpoint,text width=3.2cm] at (13.25,4.05)
+    {\textbf{SERVER}\\Ephemeral ECDHE\\key pair};
+  \draw[flow] (3.65,4.35) -- node[label,above]{ClientHello: key\_share} (11.35,4.35);
+  \draw[flow] (11.35,3.65) -- node[label,above]{ServerHello: key\_share} (3.65,3.65);
+  \node[text=HUSTGrey] at (7.5,3.15) {Only public parts are exchanged};
+  \node[box,text width=4.3cm,minimum height=1.1cm] (secret) at (2.3,2.2)
+    {\textbf{\color{hustmain}SAME SHARED SECRET}\\The secret never crosses the network};
+  \node[box,text width=4.0cm,minimum height=1.1cm] (hkdf) at (7.5,2.2)
+    {\textbf{\color{hustmain}HKDF + TRANSCRIPT}\\Key derivation in TLS 1.3};
+  \node[box,text width=4.0cm,minimum height=1.1cm] (keys) at (12.7,2.2)
+    {\textbf{\color{hustmain}SESSION KEYS}\\Per direction and phase};
+  \draw[flow] (secret) -- (hkdf);
+  \draw[flow] (hkdf) -- (keys);
+  \node[box,text width=8.0cm,minimum height=1.15cm] at (4.15,.65)
+    {\textbf{Certificate + CertificateVerify signature}\\[3pt]Proves the server holds the matching private key.};
+  \node[box,fill=hustorange!12,text width=6.0cm,minimum height=1.15cm] at (11.8,.65)
+    {\textbf{\color{hustaccent}FORWARD SECRECY}\\[3pt]Thanks to ECDHE and proper disposal of ephemeral keys.};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{TLS 1.3 saves one network round trip}}
+\centering
+\begin{tikzpicture}
+  \path[use as bounding box] (0,0) rectangle (15,6.15);
+  \node[anchor=north west,align=left,text=HUSTGrey] at (0,6.15)
+    {Full ECDHE handshake, server authentication\\Excludes TCP handshake, resumption, 0-RTT and HRR};
+  \node[heading,anchor=west] at (.1,5.15) {TLS 1.2};
+  \node[heading,anchor=east] at (7.1,5.15) {2 RTT};
+  \node[heading,anchor=west] at (7.9,5.15) {TLS 1.3};
+  \node[heading,anchor=east] at (14.9,5.15) {1 RTT};
+  \foreach \x in {.3,8.1} {
+    \node[anchor=west] at (\x,4.65) {Client};
+    \node[anchor=east] at (\x+6.6,4.65) {Server};
+    \draw[lifeline] (\x,4.4) -- (\x,1.75);
+    \draw[lifeline] (\x+6.6,4.4) -- (\x+6.6,1.75);
+  }
+  \draw[flow] (.3,4.1) -- node[flight label,above]{ClientHello} (6.9,4.1);
+  \draw[flow] (6.9,3.4) -- node[flight label,above]{ServerHello · Cert · SKE · SHD} (.3,3.4);
+  \draw[flow] (.3,2.7) -- node[flight label,above]{CKE · CCS · Finished} (6.9,2.7);
+  \draw[flow] (6.9,2.0) -- node[flight label,above]{CCS · Finished} (.3,2.0);
+  \draw[flow] (8.1,4.1) -- node[flight label,above]{ClientHello + key\_share} (14.7,4.1);
+  \draw[flow] (14.7,2.9) -- node[flight label,above]{ServerHello +\\\{EE · Cert · CV · Finished\}} (8.1,2.9);
+  \draw[flow] (8.1,2.0) -- node[flight label,above]{\{Finished\} $\rightarrow$ Application Data} (14.7,2.0);
+  \node at (3.6,1.45) {4 flights $\rightarrow$ client sends data};
+  \node at (11.4,1.45) {3 flights $\rightarrow$ client sends data; ticket arrives later};
+  \node[box,text width=2.45cm] at (1.45,.55) {TLS 1.2 · MEDIAN\\\textbf{2.464 ms}};
+  \node[box,text width=2.45cm] at (4.45,.55) {TLS 1.3 · MEDIAN\\\textbf{2.084 ms}};
+  \node[anchor=west,align=left,text width=8.65cm] at (6.15,.55)
+    {\textbf{30 samples / version · do\_handshake() only}\\On localhost, fewer RTTs does not\\mean half the time.};
+\end{tikzpicture}
+\end{frame}
+
+% Slides 4--5 (English edition): docs/Defense_Guide.md section 2.2 and evidence/wireshark/README.md.
+\hustsetup{footerauthor={Vĩnh}}
+\begin{frame}[t]{\TLSFrameTitle{Certificate, Private CA and PKI}}
+\centering
+\begin{tikzpicture}
+  \path[use as bounding box] (0,0) rectangle (15,2.2);
+  \node[box,text width=3.2cm,minimum height=1.15cm] (ca) at (1.8,1.55)
+    {\textbf{ca.crt}\\Self-signed · CA:TRUE};
+  \node[box,text width=4.0cm,minimum height=1.15cm] (cert) at (7.3,1.55)
+    {\textbf{server.crt}\\SAN DNS:localhost};
+  \draw[flow] (ca) -- node[label,above]{signs} (cert);
+  \node[anchor=west,align=left,text width=5.1cm] at (9.9,1.5)
+    {\textbf{\color{hustmain}The client checks all 3 conditions}\\[4pt]Trusted CA · not expired · correct name};
+  \node[anchor=west,align=left] at (0,.35)
+    {PKI in the lab: the client is configured to trust ca.crt (Private CA).};
+\end{tikzpicture}
+\par\vspace{2pt}
+{\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{6.1cm}>{\raggedright\arraybackslash}p{6.55cm}@{}}
+\toprule
+\textbf{Mode} & \textbf{Certificate / condition} & \textbf{Client result}\\
+\midrule
+valid & server.crt · SAN DNS:localhost & RESULT=OK, exit 0\\
+expired & expired.crt · expired 02/01/2020 & verify code 10, exit 4\newline ``certificate has expired''\\
+mismatch & mismatched.crt · SAN DNS:wrong.local & verify code 62, exit 4\newline ``Hostname mismatch''\\
+\bottomrule
+\end{tabular}}
+\par\vspace{4pt}
+\raggedright
+Same signing CA, same server key; each failing case changes only one condition.
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{TLS 1.3 handshake}}
+\centering
+\begin{tikzpicture}
+  \path[use as bounding box] (0,0) rectangle (15,6.15);
+  \node[heading] at (.55,5.95) {Client};
+  \node[heading] at (8.6,5.95) {Server};
+  \draw[lifeline] (.55,5.65) -- (.55,.4);
+  \draw[lifeline] (8.6,5.65) -- (8.6,.4);
+  \draw[flow] (.55,5.0) -- node[label,above]{\textbf{Frame 4} · ClientHello + key\_share\\supported\_versions, SNI=localhost} (8.6,5.0);
+  \draw[flow] (8.6,4.15) -- node[label,above]{\textbf{Frame 6} · ServerHello + key\_share} (.55,4.15);
+  \draw[hustaccent,dashed,thick] (.7,3.85) -- (8.45,3.85);
+  \node[fill=white,text=hustaccent,font=\normalsize\bfseries] at (4.55,3.85) {encrypted from here};
+  \draw[flow] (8.6,2.6) -- node[label,above]{\{EncryptedExtensions, Certificate,\\CertificateVerify, Finished\}} (.55,2.6);
+  \node[text=hustmain] at (4.55,2.25) {(handshake traffic key)};
+  \draw[flow] (.55,1.0) -- node[label,above]{\textbf{Frame 8} · \{Finished\}\\(handshake traffic key)} (8.6,1.0);
+  \draw[flow,draw=hustaccent] (.55,0) -- node[label,above,text=hustaccent]{\textbf{Frame 10} · Application Data ``Hello TLS''\\(application traffic key)} (8.6,0);
+  \node[anchor=north west,box,text width=5.1cm,align=left,inner sep=4pt] at (9.25,6.1)
+    {\textbf{\color{hustmain}CertificateVerify} = signature over the transcript.\\[7pt]
+     \textbf{\color{hustmain}Finished} = MAC: the handshake was not tampered with.\\[10pt]
+     \textbf{\color{hustmain}ChangeCipherSpec (1.3)}\\[4pt]
+     Middlebox compatibility only; no key change.\\[10pt]
+     supported\_versions = 0x0304\\[5pt]legacy\_version = 0x0303};
+\end{tikzpicture}
+\end{frame}
+
+% Appendix (demo material, not part of the 5-minute theory script):
+% Wireshark screenshots from evidence/wireshark/, captured 17/12/2026 on 8443.
+\begin{frame}[t]{\TLSFrameTitle{Wireshark appendix — TLS 1.3: flights and version}}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_flights.png}\\[3pt]
+{\footnotesize Frames 4/6/8: ClientHello, ServerHello and encrypted records without the key log.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_supported_versions.png}\\[3pt]
+{\footnotesize ServerHello: supported\_versions = TLS 1.3 (0x0304); legacy\_version is still 0x0303.}
+\end{minipage}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{Wireshark appendix — TLS 1.3: before and after the key log}}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_before_keylog.png}\\[3pt]
+{\footnotesize Before: frame 10 shows only Encrypted Application Data.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_after_keylog.png}\\[3pt]
+{\footnotesize After loading the key log: Follow TLS Stream shows Hello TLS in both directions.}
+\end{minipage}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{Wireshark appendix — TLS 1.2: four flights}}
+\centering
+\includegraphics[width=0.62\textwidth]{../../../evidence/wireshark/tls12_flights.png}\\[3pt]
+
+{\footnotesize Frames 4/6/8/10: ClientHello; ServerHello, Certificate, ServerKeyExchange, ServerHelloDone; ClientKeyExchange, ChangeCipherSpec, Finished; NewSessionTicket, ChangeCipherSpec, Finished.}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{Wireshark appendix — TLS 1.2: before and after the key log}}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls12_before_keylog.png}\\[3pt]
+{\footnotesize Before: frame 12 shows only Encrypted Application Data.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls12_after_keylog.png}\\[3pt]
+{\footnotesize After loading the key log: Follow TLS Stream shows Hello TLS in both directions.}
+\end{minipage}
+\end{frame}
+\end{document}

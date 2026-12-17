@@ -1,5 +1,7 @@
 # Hướng dẫn bảo vệ — Project 26 TLS
 
+Bản tiếng Anh: [Defense_Guide_en.md](Defense_Guide_en.md); slide tiếng Anh: [TLS_Defense_en.pdf](slides/TLS_Defense_en.pdf).
+
 | Người | MSSV | Phạm vi | Lý thuyết | Demo |
 | --- | --- | --- | --- | --- |
 | Lê Anh Đức | 202417112 | M1 Private CA, M2 server, M3 benchmark | 00:00–02:30 | 00:00–02:30 |
@@ -8,6 +10,8 @@
 Buổi bảo vệ: 23/12/2026, offline. Thể thức: 5 phút lý thuyết, 5 phút demo, 5 phút hỏi đáp.
 
 **Trạng thái:** phần của Đức là kịch bản đã có từ trước, lệnh đã chạy thử. Phần của Vĩnh do Đức soạn ngày 14/12/2026 theo phân công §7 và minh chứng M5/M6; các lệnh demo R5 đã chạy thử, còn thao tác Wireshark chưa. **Vĩnh cần review, sửa lời cho tự nhiên với mình và bấm giờ.** Mọi mốc thời gian bên dưới là mục tiêu, chưa phải kết quả diễn tập.
+
+**Chạy lại ngày 17/12/2026** (Windows 11, Python 3.12.7, OpenSSL 3.0.15): mọi lệnh ở mục 3 chạy đúng như ghi; số frame và `supported_versions = 0x0304` khớp capture; key log giải mã được cả hai capture (kiểm bằng `tshark`). Các thao tác bấm trong giao diện Wireshark chưa chạy lại bằng tay. Một chỗ đã sửa: dòng log **phía server** khi client từ chối certificate không cố định (xem mục 3.2).
 
 ## 0. Việc còn phải làm trước 23/12
 
@@ -25,6 +29,57 @@ Buổi bảo vệ: 23/12/2026, offline. Thể thức: 5 phút lý thuyết, 5 ph
 - [ ] Nếu đổi máy: sinh lại certificate, capture lại, cập nhật số frame trong file này.
 - [ ] Học cả câu hỏi của người kia (mục 4); giảng viên có thể hỏi bất kỳ ai.
 - [ ] Đối chiếu [nghiệm thu mới nhất](../results/acceptance_tests.md); giữ sẵn PDF, log, capture để dự phòng.
+
+### Runbook từng bước
+
+Mọi lệnh là PowerShell, chạy từ thư mục gốc repo `D:\ComputerNetworkProject`.
+
+**Hôm trước (một lần)**
+
+1. Mở PowerShell, `cd D:\ComputerNetworkProject`.
+2. Kiểm tra môi trường:
+   ```powershell
+   python --version                                   # 3.12.x
+   python -c "import ssl; print(ssl.OPENSSL_VERSION, ssl.HAS_TLSv1_3)"   # phải kết thúc bằng True
+   Test-Path 'C:\Program Files\Git\mingw64\bin\openssl.exe'              # True (không thì Get-Command openssl)
+   Get-NetTCPConnection -LocalPort 8443,8444,8445 -ErrorAction SilentlyContinue   # không được in ra gì
+   ```
+3. Chạy test tự động (khoảng 25 giây, mong đợi `OK (skipped=6)`): `python -m unittest`.
+4. Kiểm tra `certs\` và `captures\` còn đủ; **không** chạy `scripts/generate_certs.sh` trước demo.
+5. Mở slide: `start docs\slides\TLS_Defense.pdf` (tiếng Anh: `TLS_Defense_en.pdf`). Trang 1 bìa, 2–4 của Đức, 5–6 của Vĩnh, 7–10 phụ lục Wireshark (chỉ dự phòng).
+6. Tập có bấm giờ: lý thuyết 2:30 và demo 2:30 mỗi người.
+
+**Ngay trước buổi bảo vệ (khoảng 5 phút)**
+
+1. Mở 3 cửa sổ PowerShell, mỗi cửa sổ một server (giữ mở), xem mục 1. Mỗi server in `[server] listening on 127.0.0.1:<port>, TLS 1.3, cert=<mode>`.
+2. Mở cửa sổ thứ 4 để gõ lệnh, chạy hai dòng `$OpenSsl = ...` và `Remove-Item Env:SSLKEYLOGFILE ...` ở mục 1.
+3. Wireshark: Edit → Preferences → Protocols → TLS → xóa `(Pre)-Master-Secret log filename`; File → Open `captures\tls13.pcapng`; filter `tcp.port == 8443`; copy sẵn đường dẫn `captures\tls13_keys.log` (Explorer → chuột phải → Copy as path, dán xong bỏ dấu ngoặc kép).
+4. Mở slide toàn màn hình.
+
+**Trong buổi bảo vệ — ai gõ gì**
+
+| Mốc demo | Ai | Làm |
+| --- | --- | --- |
+| 00:00–00:45 | Đức | Cửa sổ 4: ba lệnh `openssl` (R1) |
+| 00:45–01:30 | Đức | `python client.py --tls 1.3 --port 8443 --message "Hello TLS"`, rồi `$LASTEXITCODE` (R2) |
+| 01:30–02:30 | Đức | Mở `results/handshake_comparison.md`; nếu cần hai dòng `Import-Csv` (R6) |
+| 02:30–03:15 | Vĩnh | `python client.py --port 8444; $LASTEXITCODE`, rồi `--port 8445` (R5) |
+| 03:15–04:00 | Vĩnh | Wireshark chưa có key log: frame 4 → 6 → 8 (R3) |
+| 04:00–05:00 | Vĩnh | Wireshark: dán đường dẫn key log, xem frame 6, Follow TLS Stream ở frame 10 (R4) |
+
+**Sau buổi bảo vệ:** Ctrl+C ở 3 cửa sổ server; không tắt tiến trình lạ.
+
+**Build lại slide tiếng Anh** (MiKTeX cài theo user, thêm vào PATH cho phiên hiện tại):
+
+```powershell
+$env:Path = "$env:LOCALAPPDATA\Programs\MiKTeX\miktex\bin\x64;$env:Path"
+Set-Location docs\slides\beamer
+xelatex -interaction=nonstopmode -halt-on-error -file-line-error TLS_Defense_en.tex
+xelatex -interaction=nonstopmode -halt-on-error -file-line-error TLS_Defense_en.tex
+Move-Item -Force TLS_Defense_en.pdf ..\TLS_Defense_en.pdf
+```
+
+MiKTeX in nhiều dòng `maketfm did not succeed` về font Avant Garde; vô hại. Xem dòng `Output written on ... (10 pages)` và exit code.
 
 ## 1. Mở trước khi trình bày
 
@@ -165,7 +220,7 @@ RESULT=CERT_VERIFY
 4
 ```
 
-Nói: “Cùng CA, cùng hostname localhost, cùng TLS 1.3 như lần chạy hợp lệ Đức vừa làm; chỉ đổi certificate. Certificate hết hạn bị từ chối với mã 10, sai tên với mã 62. Client thoát mã 4, nghĩa là lỗi xác minh certificate, khác với lỗi TCP là 3 hay lỗi TLS khác là 5. Handshake dừng trước khi Hello TLS được gửi.” Nếu còn thời gian, chỉ Terminal 2: server nhận alert `certificate expired` từ client.
+Nói: “Cùng CA, cùng hostname localhost, cùng TLS 1.3 như lần chạy hợp lệ Đức vừa làm; chỉ đổi certificate. Certificate hết hạn bị từ chối với mã 10, sai tên với mã 62. Client thoát mã 4, nghĩa là lỗi xác minh certificate, khác với lỗi TCP là 3 hay lỗi TLS khác là 5. Handshake dừng trước khi Hello TLS được gửi.” Nếu còn thời gian, chỉ Terminal 2/3, nhưng **đừng hứa một thông báo cụ thể**: dòng log phía server đổi theo từng lần chạy (`sslv3 alert certificate expired` / `bad certificate`, `EOF occurred in violation of protocol` hoặc `WinError 10054`). Câu an toàn: “server ghi một lỗi handshake vì client đóng kết nối”.
 
 #### 03:15–04:00 — R3: capture handshake
 
@@ -227,7 +282,7 @@ Người phụ trách module trả lời trước; người kia bổ sung khi c�
 | Client xác minh certificate ở đâu trong code? | `ssl.create_default_context(cafile=...)` bật `CERT_REQUIRED` và `check_hostname`; `server_hostname=localhost` dùng cho cả SNI và kiểm tra tên. Không có chỗ nào tắt kiểm tra. |
 | Vì sao mismatch báo lỗi dù CN có thể đúng? | Python/OpenSSL so khớp tên với SAN; cert mismatch chỉ có `DNS:wrong.local`. Mã lỗi 62 là hostname mismatch. |
 | Client phân biệt lỗi certificate với lỗi khác thế nào? | Bắt `ssl.SSLCertVerificationError` riêng, in `verify_code`/`verify_message`, `RESULT=CERT_VERIFY`, exit 4. TCP lỗi là exit 3, TLS khác là 5, echo sai là 6. Test M5 không tính lỗi TCP/version là lỗi certificate thành công. |
-| Server biết client từ chối không? | Client gửi alert; log server ghi `sslv3 alert certificate expired` với cert hết hạn. |
+| Server biết client từ chối không? | Client gửi alert và server thường ghi lỗi handshake, nhưng nội dung thay đổi theo lần chạy (`sslv3 alert certificate expired`, `bad certificate`, `EOF occurred in violation of protocol` hoặc `WinError 10054`); không dựa vào một thông báo cố định. |
 | Vì sao không chỉnh đồng hồ máy để tạo cert hết hạn? | Cert expired được CA ký với ngày kết thúc trong quá khứ; đổi đồng hồ sẽ ảnh hưởng cả CA và các cert khác, làm thí nghiệm không còn chỉ thay một điều kiện. |
 | Bắt gói loopback trên Windows thế nào? | Gói 127.0.0.1 không đi qua card mạng; Npcap cung cấp interface `Adapter for loopback traffic capture`. Bắt đầu capture trước khi client mở TCP. |
 | Làm sao biết capture là TLS 1.3? | Extension `supported_versions` trong ServerHello là 0x0304; `legacy_version` luôn 0x0303 nên không dùng để kết luận. |
