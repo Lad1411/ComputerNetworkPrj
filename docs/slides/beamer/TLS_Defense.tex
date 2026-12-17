@@ -194,4 +194,52 @@ Cùng CA ký, cùng khóa server; mỗi ca lỗi chỉ thay một điều kiện
      supported\_versions = 0x0304\\[5pt]legacy\_version = 0x0303};
 \end{tikzpicture}
 \end{frame}
+
+% Appendix (demo material, not part of the 5-minute theory script):
+% Wireshark screenshots from evidence/wireshark/, captured 17/12/2026 on 8443.
+\begin{frame}[t]{\TLSFrameTitle{Phụ lục Wireshark — TLS 1.3: flight và phiên bản}}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_flights.png}\\[3pt]
+{\footnotesize Frame 4/6/8: ClientHello, ServerHello và các record bị mã hóa khi chưa có key log.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_supported_versions.png}\\[3pt]
+{\footnotesize ServerHello: supported\_versions = TLS 1.3 (0x0304); legacy\_version vẫn là 0x0303.}
+\end{minipage}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{Phụ lục Wireshark — TLS 1.3: trước và sau key log}}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_before_keylog.png}\\[3pt]
+{\footnotesize Trước: frame 10 chỉ hiện Encrypted Application Data.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls13_after_keylog.png}\\[3pt]
+{\footnotesize Sau khi nạp key log: Follow TLS Stream thấy Hello TLS hai chiều.}
+\end{minipage}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{Phụ lục Wireshark — TLS 1.2: bốn flight}}
+\centering
+\includegraphics[width=0.62\textwidth]{../../../evidence/wireshark/tls12_flights.png}\\[3pt]
+
+{\footnotesize Frame 4/6/8/10: ClientHello; ServerHello, Certificate, ServerKeyExchange, ServerHelloDone; ClientKeyExchange, ChangeCipherSpec, Finished; NewSessionTicket, ChangeCipherSpec, Finished.}
+\end{frame}
+
+\begin{frame}[t]{\TLSFrameTitle{Phụ lục Wireshark — TLS 1.2: trước và sau key log}}
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls12_before_keylog.png}\\[3pt]
+{\footnotesize Trước: frame 12 chỉ hiện Encrypted Application Data.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../../evidence/wireshark/tls12_after_keylog.png}\\[3pt]
+{\footnotesize Sau khi nạp key log: Follow TLS Stream thấy Hello TLS hai chiều.}
+\end{minipage}
+\end{frame}
 \end{document}

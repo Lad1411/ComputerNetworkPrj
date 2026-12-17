@@ -33,6 +33,12 @@ TITLES = [
     "Handshake TLS 1.3",
 ]
 PRESENTERS = ["Đức", "Đức", "Đức", "Vĩnh", "Vĩnh"]
+APPENDIX_TITLES = [
+    "Phụ lục Wireshark — TLS 1.3: flight và phiên bản",
+    "Phụ lục Wireshark — TLS 1.3: trước và sau key log",
+    "Phụ lục Wireshark — TLS 1.2: bốn flight",
+    "Phụ lục Wireshark — TLS 1.2: trước và sau key log",
+]
 DOCS = ["README.md", "docs/Defense_Guide.md", "results/acceptance_tests.md"]
 
 
@@ -60,11 +66,14 @@ class SlideDeckTests(unittest.TestCase):
             self.assertIn(title, source)
 
     def test_cover_plus_five_slides_in_order(self):
-        self.assertEqual(len(self.doc), 1 + len(TITLES))
+        # Cover + 5 theory slides, then the Wireshark appendix frames.
+        self.assertEqual(len(self.doc), 1 + len(TITLES) + len(APPENDIX_TITLES))
         cover = self.pages[0]
         for name in ("Lê Anh Đức", "Lê Đình Vĩnh", "Transport Layer Security"):
             self.assertIn(name, cover)
         for page, title in zip(self.content, TITLES):
+            self.assertIn(title, page)
+        for page, title in zip(self.pages[1 + len(TITLES):], APPENDIX_TITLES):
             self.assertIn(title, page)
 
     def test_each_slide_names_its_presenter(self):
