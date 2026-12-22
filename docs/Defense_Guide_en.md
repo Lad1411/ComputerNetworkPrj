@@ -64,7 +64,7 @@ All commands are PowerShell, run from the repo root `D:\ComputerNetworkProject`.
 | 00:00–05:00 | Đức, then Vĩnh | Theory: slides 2–4, then 5–6 (§2). Just click through. |
 | Demo 00:00–00:45 | Đức | Terminal 4: the three `openssl` lines (R1). |
 | Demo 00:45–01:30 | Đức | Terminal 4: `python client.py --tls 1.3 --port 8443 --message "Hello TLS"`, then `$LASTEXITCODE` (R2). |
-| Demo 01:30–02:30 | Đức | Open `results/handshake_comparison.md`; optionally the two `Import-Csv` lines (R6). |
+| Demo 01:30–02:30 | Đức | Terminal 4: print the results table, then the first CSV rows (R6, §3.1). |
 | Demo 02:30–03:15 | Vĩnh | Terminal 4: `python client.py --port 8444; $LASTEXITCODE`, then `--port 8445` (R5). |
 | Demo 03:15–04:00 | Vĩnh | Wireshark, no key log yet: walk frames 4 → 6 → 8 (R3). |
 | Demo 04:00–05:00 | Vĩnh | Wireshark: paste key log path, show frame 6, Follow TLS Stream on frame 10 (R4). |
@@ -124,21 +124,21 @@ The three servers share the same CA, the hostname `localhost` and TLS 1.3; only 
 
 #### Slide 1 — TLS protects data over TCP (00:00–00:45)
 
-> We illustrate TLS with an echo application. Data goes from the application through TLS down to TCP; the other end decrypts it and sends the same message back. TLS provides three properties: confidentiality of the content, detection of tampered data, and authentication of the peer. In the lab, the client authenticates the server with a certificate signed by a Private CA; we did not implement client certificates. TCP gives a reliable byte stream but has none of these security mechanisms on its own. The test data is "Hello TLS", over the loopback interface of a single machine.
+> TLS sits on top of TCP: data goes from the application through TLS down to TCP. TCP gives a reliable byte stream but has none of the security mechanisms on its own. TLS provides three properties: confidentiality of the content, detection of tampered data, and authentication of the peer. Now the lab context: we illustrate TLS with an echo application; the other end decrypts the data and sends the same message back. The server holds server.key, the private key matching its certificate, and sends that certificate, signed by our Private CA, during the handshake. The client trusts only ca.crt, our CA's own certificate, so it accepts the server only if the certificate was signed by that CA and names localhost. Only the server is authenticated; we did not implement client certificates. The test data is "Hello TLS", over the loopback interface of a single machine.
 
 Stress: **TLS sits on top of TCP; three goals; server authentication**. Move on at 00:45.
 
 #### Slide 2 — ECDHE creates the secret; a signature authenticates the server (00:45–01:30)
 
-> With ECDHE, the client and server each create an ephemeral key pair, exchange the public parts, and compute the same shared secret. That secret is never sent over the network. In TLS 1.3, HKDF and the transcript are used to derive keys for each direction and each phase. The certificate carries the authentication public key, and the server signs CertificateVerify with the matching private key. So the authentication key is different from the ephemeral ECDHE key. When ephemeral keys are used and destroyed properly, a later leak of the authentication private key does not by itself decrypt sessions recorded earlier: that is forward secrecy.
+> So where do the session keys come from? Not from server.key: that key only signs. The keys come from ECDHE: the client and server each create an ephemeral key pair, exchange the public parts, and compute the same shared secret. That secret is never sent over the network. In TLS 1.3, HKDF takes that secret plus a hash of the handshake messages, the transcript, and derives handshake keys, which encrypt the rest of the handshake, then application keys for the data, one per direction. Next, authentication: the server sends its certificate and signs the transcript hash with server.key in CertificateVerify, which proves it owns that certificate. So there are two different keys: the ephemeral ECDHE key creates the session keys, while server.key only proves identity. The ephemeral keys are thrown away after the session, so a server.key stolen later cannot decrypt traffic recorded earlier: that is forward secrecy.
 
 Stress: **public key shares; the shared secret is not transmitted; ECDHE key is not the certificate key**. Move on at 01:30. The CertificateVerify signature described here is TLS 1.3; in TLS 1.2 ECDHE the signature covers the ServerKeyExchange parameters.
 
 #### Slide 3 — TLS 1.3 saves one network round trip (01:30–02:30)
 
-> In a normal full handshake with ECDHE and server authentication by certificate, TLS 1.2 needs two round trips before the client can send application data; TLS 1.3 needs one, not counting the TCP handshake. In our captures we see four flights for TLS 1.2 and three for TLS 1.3. The last client flight in 1.3 contains Finished, after which the client can send data. The two NewSessionTicket messages come after the handshake, so they are not a mandatory round trip. We measured 30 samples per version, timing only around do_handshake. The medians are about 2.464 and 2.084 milliseconds. On localhost the result is dominated by processing and scheduling cost, so we cannot conclude that TLS 1.3 is always twice as fast. Now Vĩnh will cover certificates and the TLS 1.3 handshake in detail.
+> Sending the key share right in ClientHello, as we just saw, also makes TLS 1.3 faster. In a normal full handshake with ECDHE and server authentication by certificate, TLS 1.2 needs two round trips before the client can send application data; TLS 1.3 needs one, not counting the TCP handshake. In TLS 1.2 the client must wait for the server's key exchange before sending its own, which costs an extra round trip: four flights. In TLS 1.3 the client's key share is already in ClientHello, so the server answers with everything in one flight, and the client sends Finished together with its data: three flights. The NewSessionTicket messages come after the handshake, so they are not a mandatory round trip. We show the measured times in the demo. Now Vĩnh will cover certificates and the TLS 1.3 handshake in detail.
 
-Stress: **2 RTT / 1 RTT come from the flight sequence; the milliseconds are measured time, which is not network RTT**. Stop at 02:30 and hand over to Vĩnh. Say decimals with a point in English; the CSVs and Python use a point as well.
+Stress: **2 RTT / 1 RTT come from the flight sequence; TLS 1.3 saves the round trip by sending key_share in ClientHello**. Stop at 02:30 and hand over to Vĩnh. The measured medians belong to the demo (R6), not this slide.
 
 ### 2.2. Vĩnh (02:30–05:00) — draft, Vĩnh to review
 
@@ -162,41 +162,65 @@ Stress: **encryption starts right after ServerHello; CertificateVerify = signatu
 
 ### 3.1. Đức (00:00–02:30)
 
+Paste the commands one at a time into Terminal 4, then say the line under each. Before the demo starts (not timed), in the same Terminal 4:
+
+```powershell
+$OpenSsl = 'C:\Program Files\Git\mingw64\bin\openssl.exe'
+Remove-Item Env:SSLKEYLOGFILE -ErrorAction SilentlyContinue
+```
+
 #### 00:00–00:45 — R1: Private CA and certificate
 
 ```powershell
 & $OpenSsl x509 -in certs/ca.crt -noout -subject -issuer
+```
+Say: "This is our Private CA. Subject and issuer are the same, so the CA signed its own certificate: it is our root of trust."
+
+```powershell
 & $OpenSsl x509 -in certs/server.crt -noout -subject -issuer -dates -ext subjectAltName
+```
+Say: "This is the server certificate. It is issued by our CA, valid until December 2027, and its SAN is localhost: the name the client will check."
+
+```powershell
 & $OpenSsl verify -CAfile certs/ca.crt -purpose sslserver -verify_hostname localhost certs/server.crt
 ```
+Say: "Now we check it the way our client does: trust only ca.crt, check the signature, the validity period and the name localhost. The result is OK."
 
-Expected: `subject=CN=TLS Project Private CA` and `issuer=` the same; server `subject=CN=localhost`, `issuer=CN=TLS Project Private CA`, valid 10 Dec 2026 to 10 Dec 2027, `DNS:localhost`; last line `certs/server.crt: OK`.
-
-Say: "Our root CA is self-signed. The server certificate is a separate certificate signed by that CA, with SAN localhost. The client trusts ca.crt and checks the chain, the validity period and the name. Verify returns OK here." Point to `scripts/generate_certs.sh` only if asked how it was made. Do not regenerate the whole CA in 45 seconds.
+Expected: CA `subject=` and `issuer=` both `CN=TLS Project Private CA`; server `subject=CN=localhost`, `issuer=CN=TLS Project Private CA`, valid 10 Dec 2026 to 10 Dec 2027, `DNS:localhost`; last line `certs/server.crt: OK`. Point to `scripts/generate_certs.sh` only if asked how the certificates were made; do not regenerate the CA during the demo.
 
 #### 00:45–01:30 — R2: valid echo
 
 ```powershell
 python client.py --tls 1.3 --port 8443 --message "Hello TLS"
+```
+Say: "The client connects to 127.0.0.1 port 8443 and verifies the server as localhost. The handshake uses TLS 1.3 with AES-256-GCM, which gives encryption and integrity. The peer SAN is localhost. We sent Hello TLS and received exactly the same line, so the result is OK."
+
+```powershell
 $LASTEXITCODE
 ```
+Say: "Exit code 0 means success. The client never turns off certificate and hostname checks."
 
-Expected: `tls.version(): TLSv1.3`, `tls.cipher(): TLS_AES_256_GCM_SHA384`, `peer SAN: DNS:localhost`, `sent` equals `received`, `RESULT=OK`, exit 0. Point at `TLSv1.3`, the SAN, `sent` = `received`, `RESULT=OK` and exit 0. Say: "The client opens TCP to 127.0.0.1 but verifies the identity localhost. Both sides pin the TLS version; the client always verifies the CA and the hostname."
+Expected: `tls.version(): TLSv1.3`, `tls.cipher(): TLS_AES_256_GCM_SHA384`, `peer SAN: DNS:localhost`, `sent` equals `received`, `RESULT=OK`, then `0`.
 
-TLS 1.2 already has tests and a capture; if the examiner asks for it live, press Ctrl+C on the server in Terminal 1, then restart both the server and the client with `--tls 1.2` (checked on 17/12/2026: `TLSv1.2`, `RESULT=OK`). Do not try to run a second server on the same port.
+If the examiner asks for TLS 1.2 live: press Ctrl+C on the server in Terminal 1, then restart both the server and the client with `--tls 1.2` (checked on 17/12/2026: `TLSv1.2`, `RESULT=OK`). Do not try to run a second server on the same port.
 
 #### 01:30–02:30 — R6: benchmark and flights
 
-Open the [M3 table](../results/handshake_comparison.md#kết-quả-thực-đo). Point out 30 samples per version, session reused False, medians 2.464000 / 2.083500 ms. For a quick look at the CSVs:
+```powershell
+(Get-Content -Encoding UTF8 results/handshake_comparison.md)[22..31]
+```
+Say: "This is our measurement: 30 full handshakes per version, no session resumption. The median is 2.464 milliseconds for TLS 1.2 and 2.084 for TLS 1.3. In our captures TLS 1.2 has four flights and TLS 1.3 has three, so two round trips against one."
 
 ```powershell
-Import-Csv results/handshake_tls12.csv | Select-Object -First 2
-Import-Csv results/handshake_tls13.csv | Select-Object -First 2
+Import-Csv results/handshake_tls13.csv | Select-Object -First 2 | Format-Table
 ```
+Say: "These are the raw samples. Every run opens a new connection, session_reused is False, and the timer wraps only do_handshake: no TCP connect and no echo. We also ran three warm-ups that are not in the CSV."
 
-Say: "Each sample opens a new connection and a new context, with three warm-ups outside the CSV. The timer wraps only do_handshake; it does not include the TCP connect or the echo. From the official captures, 1.2 has four flights and 1.3 has three; we do not count ACKs or packets as RTTs. Localhost is noisy, so we do not infer a twofold speed-up from the theory."
+Say (closing, no command): "On localhost there is almost no network delay, so the time is mostly CPU work. That is why TLS 1.3 is faster here, but not twice as fast. Vĩnh will now demonstrate two certificate failures, then open the capture before and after loading the key log."
 
-Evidence you can point to directly in the captures:
+The table rows are labelled in Vietnamese; read the numbers, not the labels. If the file changes, adjust `[22..31]` so it prints the table again.
+
+Evidence you can point to directly in the captures, if asked:
 
 | | TLS 1.2 | TLS 1.3 |
 | --- | --- | --- |
@@ -205,7 +229,7 @@ Evidence you can point to directly in the captures:
 | Echo | frame 14 | frame 16 |
 | TLS RTTs before the client sends data | 2 | 1 |
 
-These frames belong to the official capture pair of 10/12/2026 (re-checked 17/12/2026); if you recapture, look up the new frame numbers. Hand-over: "Vĩnh will now demonstrate two certificate failures, then open the capture before and after loading the key log."
+These frames belong to the official capture pair of 10/12/2026 (re-checked 17/12/2026); if you recapture, look up the new frame numbers.
 
 ### 3.2. Vĩnh (02:30–05:00) — draft, Vĩnh to review
 
