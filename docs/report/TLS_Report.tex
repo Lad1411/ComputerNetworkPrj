@@ -1,0 +1,936 @@
+% Build (from docs/report): xelatex TLS_Report.tex  (three times, for the contents and lists)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm,top=1.9cm,bottom=1.8cm,headheight=14pt,headsep=11pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=0.9]
+% Consolas shares one glyph for "-" and U+2010; keep the typed characters when text is copied
+\XeTeXgenerateactualtext=1
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,array,tabularx}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{listings,textcomp}
+\usepackage{tcolorbox}
+\tcbuselibrary{listings,skins}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing}
+\pgfplotsset{compat=1.18}
+\usepackage{microtype}
+\usepackage[hidelinks,bookmarksnumbered,bookmarksopen]{hyperref}
+\usepackage{bookmark}
+\hypersetup{pdftitle={Project 26: Transport Layer Security - Course Project Report},
+  pdfauthor={Lê Anh Đức, Lê Đình Vĩnh},
+  pdfsubject={Computer Networks (IT3080E), Hanoi University of Science and Technology},
+  pdfkeywords={TLS, private CA, Wireshark, TLS 1.2, TLS 1.3}}
+
+\definecolor{navy}{HTML}{1F3864}
+\definecolor{midblue}{HTML}{5B8FD9}
+\definecolor{boxbg}{HTML}{F0F3F9}
+\definecolor{zebra}{HTML}{F3F6FB}
+\definecolor{rulegray}{HTML}{BCC6D9}
+
+% ---- page, paragraphs, lists
+\setlength{\parindent}{0pt}
+\linespread{0.97}
+\setlength{\parskip}{2pt plus 1pt}
+\setcounter{secnumdepth}{2}\setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=1.7em,topsep=2pt,itemsep=1pt}
+\fancypagestyle{body}{\fancyhf{}\fancyhead[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---- headings: I., II. with a full-width rule; 1., 2. below
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\arabic{subsection}}
+\makeatletter\renewcommand{\p@subsection}{\thesection.}\makeatother
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+  [\vspace{1pt}{\color{navy}\titlerule[0.9pt]}]
+\titleformat{\subsection}{\bfseries\color{navy}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\bfseries\itshape}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt}{5pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt}{2pt}
+\titlespacing*{\subsubsection}{0pt}{5pt plus 1pt}{1pt}
+
+% ---- floats and captions
+\captionsetup{font={small,it},labelfont={bf,it},labelsep=colon,
+  justification=centering,singlelinecheck=false,skip=4pt}
+\captionsetup[table]{position=above}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{5pt plus 3pt minus 1pt}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{8pt}\setlength{\@fpbot}{0pt plus 1fil}\makeatother
+
+% ---- contents and lists
+\renewcommand{\cftdotsep}{0.8}
+\renewcommand{\cftsecfont}{}
+\renewcommand{\cftsecpagefont}{}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\setlength{\cftsecnumwidth}{2.2em}
+\setlength{\cftsubsecindent}{1.6em}
+\setlength{\cftsubsecnumwidth}{1.6em}
+\setlength{\cftbeforesecskip}{5pt}
+\setlength{\cftbeforesubsecskip}{2pt}
+\renewcommand{\cftfigpresnum}{Figure }
+\renewcommand{\cftfigaftersnum}{:}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cftfignumwidth}{5.3em}
+\renewcommand{\cfttabpresnum}{Table }
+\renewcommand{\cfttabaftersnum}{:}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cfttabnumwidth}{5.3em}
+\makeatletter\newcommand{\printlist}[1]{\@starttoc{#1}}\makeatother
+
+% ---- tables: navy header row, light zebra rows
+\newcommand{\thd}[1]{\leavevmode\color{white}\bfseries #1}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\navytable}{\small\arrayrulecolor{rulegray}\rowcolors{2}{white}{zebra}%
+  \renewcommand{\arraystretch}{1.15}}
+
+% ---- command and code boxes: grey-blue, navy bar, bold title
+\newtcblisting{cmdbox}[2][]{enhanced,listing only,frame hidden,boxrule=0pt,
+  arc=0pt,outer arc=0pt,colback=boxbg,borderline west={3pt}{0pt}{navy},
+  left=10pt,right=3pt,top=2.5pt,bottom=2.5pt,boxsep=0pt,
+  title={#2},fonttitle=\small\bfseries,coltitle=navy,attach title to upper={\par\vspace{1.5pt}},
+  before skip=3pt plus 1pt,after skip=4pt plus 1pt,
+  listing options={basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,
+    upquote=true,showstringspaces=false,aboveskip=0pt,belowskip=0pt,
+    keywordstyle=\color{navy}\bfseries,#1}}
+
+% \shot[crop]{fraction of line width}{file name without .png}: screenshot with a hairline frame
+\newcommand{\shot}[3][]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+  \fcolorbox{rulegray}{white}{\includegraphics[width=\dimexpr#2\linewidth-0.8pt\relax,#1]{figures/#3.png}}}}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\menu}[1]{\textbf{#1}}
+\newcommand{\fronthead}[1]{{\centering\large\bfseries\color{navy}#1\par}\vspace{10pt}}
+\newcommand{\tabletitle}[1]{{\centering\small\bfseries\itshape #1\par}\vspace{3pt}}
+
+\begin{document}
+\pagestyle{empty}
+\pagenumbering{roman}
+
+% ================================================================ cover
+\pdfbookmark[1]{Cover}{fm.cover}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[navy,line width=3pt] ([shift={(1.0cm,1.0cm)}]current page.south west)
+    rectangle ([shift={(-1.0cm,-1.0cm)}]current page.north east);
+  \draw[navy,line width=0.8pt] ([shift={(1.2cm,1.2cm)}]current page.south west)
+    rectangle ([shift={(-1.2cm,-1.2cm)}]current page.north east);
+\end{tikzpicture}%
+\begin{center}
+\vspace*{2mm}
+{\Large\bfseries\color{navy} HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY\par}
+\vspace{3pt}
+{\large\bfseries\color{navy} SCHOOL OF INFORMATION AND COMMUNICATION TECHNOLOGY\par}
+\vspace{6pt}
+\tikz{\draw[navy,line width=0.9pt] (-4.2,0)--(-0.35,0) (0.35,0)--(4.2,0);
+  \fill[navy] (0,0.16)--(0.16,0)--(0,-0.16)--(-0.16,0)--cycle;}
+
+\vfill
+\includegraphics[viewport=0 0 115 172,clip,height=4.2cm]{../slides/beamer/assets/logo-full.png}
+\vfill
+{\Huge\bfseries\color{navy} COURSE PROJECT REPORT\par}
+\vspace{8pt}
+{\Large\bfseries\color{navy} COURSE: COMPUTER NETWORKS (IT3080E)\par}
+\vfill
+\begin{tcolorbox}[enhanced,width=0.9\linewidth,colback=boxbg,frame hidden,arc=0pt,
+  borderline north={1.2pt}{0pt}{navy},borderline south={1.2pt}{0pt}{navy},
+  halign=center,top=12pt,bottom=12pt]
+  {\bfseries\color{navy} PROJECT TOPIC\par}
+  \vspace{8pt}
+  {\Large\bfseries\color{navy} PROJECT 26: TRANSPORT LAYER SECURITY\par}
+  \vspace{8pt}
+  {\itshape Private CA, TLS echo server and client, Wireshark analysis,\\
+  TLS 1.2 versus TLS 1.3\par}
+\end{tcolorbox}
+\vfill
+\begin{tabular}{@{}l@{\hspace{1.5cm}}l@{}}
+\bfseries Team Members: & Lê Anh Đức, Student ID: 202417112\\[5pt]
+ & Lê Đình Vĩnh, Student ID: 202417221
+\end{tabular}
+\vfill
+{\bfseries\itshape\color{navy} Hanoi, December 2026\par}
+\vspace*{2mm}
+\end{center}
+
+% ================================================================ contents
+\newpage
+\pdfbookmark[1]{Table of Contents}{fm.toc}
+\fronthead{TABLE OF CONTENTS}
+\printlist{toc}
+
+% ================================================================ abbreviations
+\newpage
+\pdfbookmark[1]{List of Abbreviations}{fm.abbr}
+\fronthead{LIST OF ABBREVIATIONS}
+{\centering\navytable\normalsize\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}p{6.4cm}|L|}
+\hline
+\rowcolor{navy}
+\thd{Abbreviation} & \thd{Full Term} & \thd{Description}\\
+\hline
+AEAD & Authenticated Encryption with Associated Data & Encryption that also detects modification\\\hline
+AES & Advanced Encryption Standard & Block cipher used for the data\\\hline
+CA & Certification Authority & Signs certificates\\\hline
+CN & Common Name & Name field of a certificate subject\\\hline
+DNS & Domain Name System & Host names listed in a certificate\\\hline
+ECDHE & Elliptic Curve Diffie--Hellman Ephemeral & Key exchange with one-time key pairs\\\hline
+GCM & Galois/Counter Mode & AEAD mode of operation of AES\\\hline
+HKDF & HMAC-based Extract-and-Expand Key Derivation Function & Derives the TLS 1.3 keys\\\hline
+HMAC & Hash-based Message Authentication Code & Keyed integrity check built on a hash\\\hline
+HTTPS & Hypertext Transfer Protocol Secure & HTTP carried over TLS\\\hline
+IP & Internet Protocol & Network-layer addressing\\\hline
+PKI & Public Key Infrastructure & CAs, certificates and validation rules\\\hline
+PRF & Pseudorandom Function & Derives the TLS 1.2 keys\\\hline
+RFC & Request for Comments & Internet standards document\\\hline
+RSA & Rivest--Shamir--Adleman & Public-key algorithm of the lab certificates\\\hline
+RTT & Round-Trip Time & Time to reach the peer and get an answer\\\hline
+SAN & Subject Alternative Name & Names a certificate is valid for\\\hline
+SHA & Secure Hash Algorithm & Hash functions such as SHA-256\\\hline
+SNI & Server Name Indication & Server name sent in ClientHello\\\hline
+TCP & Transmission Control Protocol & Reliable byte-stream transport\\\hline
+TLS & Transport Layer Security & Protocol studied in this project\\\hline
+\end{tabularx}\par}
+
+% ================================================================ lists
+\newpage
+\pdfbookmark[1]{List of Tables and Figures}{fm.lists}
+\fronthead{LIST OF TABLES}
+\printlist{lot}
+\vspace{18pt}
+\fronthead{LIST OF FIGURES}
+\printlist{lof}
+
+% ################################################################ body
+\newpage
+\pagenumbering{arabic}
+\pagestyle{body}
+
+% ================================================================ I
+\section{Theory}
+This report covers the six tasks of the assignment: a private CA and server
+certificate (R1), a TLS echo server and client (R2), handshake capture (R3), decryption
+in Wireshark (R4), tests with faulty certificates (R5) and a comparison of TLS~1.2 and
+TLS~1.3 (R6).
+\subsection{What TLS adds to TCP}
+Transport Layer Security (TLS) protects HTTPS and many other applications that run
+over TCP \cite{kurose,rfc8446}. TCP gives an application a reliable, ordered byte
+stream. It does not hide the bytes from anyone on the path, its checksum only
+catches accidental errors, and it does not tell a client who is at the other end.
+TLS is a layer between the application and TCP that adds three properties:
+\begin{itemize}
+  \item \textbf{Confidentiality:} data is encrypted with keys that only the two
+        endpoints know.
+  \item \textbf{Integrity:} every protected record carries an authentication tag,
+        so modified or forged data is detected.
+  \item \textbf{Authentication:} the server proves its identity with a certificate
+        and the matching private key.
+\end{itemize}
+The \emph{handshake protocol} negotiates the version and algorithms,
+authenticates the server and establishes keys. The \emph{record protocol} then
+splits data into records and protects them with those keys.
+
+\subsection{Certificates, certification authority and PKI}
+An X.509 certificate \cite{rfc5280} is a signed statement that binds a public key
+to a name. It contains the subject, the issuer, a validity period
+(\code{notBefore}, \code{notAfter}), the public key and extensions, among them
+the \emph{Subject Alternative Name} (SAN), which lists the DNS names the
+certificate is valid for, and \code{basicConstraints}, which says whether the key
+may sign other certificates. A \emph{certification authority} (CA) signs
+certificates with its private key. A client trusts a set of CA certificates in
+advance, the \emph{trust anchors}, and through them the certificates they have issued. CAs, certificates and the
+rules for checking them form the \emph{public key infrastructure} (PKI). Our lab
+has one private CA, without intermediates, whose self-signed certificate the
+client is told to trust.
+
+Before accepting a server certificate the client makes three checks:
+\begin{enumerate}
+  \item \textbf{Trusted chain:} the signatures lead up to a trust anchor.
+  \item \textbf{Validity period:} the current time is between \code{notBefore} and
+        \code{notAfter}.
+  \item \textbf{Name:} the name the client wants to reach (here \code{localhost})
+        matches an entry of the SAN \cite{rfc9525}.
+\end{enumerate}
+A certificate is public; the peer proves that it owns it by signing with the private
+key during the handshake.
+
+\subsection{Key establishment and record protection}
+\textbf{ECDHE} (ephemeral elliptic-curve Diffie--Hellman): each side generates a
+fresh key pair for this connection, sends only the public part, called the
+\emph{key share}, and combines its private part with the peer's public part. Both
+obtain the same shared secret, which is never transmitted and cannot feasibly be
+computed from the two public shares. In our TLS~1.3 captures the curve is X25519.
+Diffie--Hellman alone does not say who the peer is, and an attacker in the middle
+could run one exchange with each side. The server therefore signs handshake data
+with its long-term RSA key. In our lab the RSA key is used only for this
+signature, never for encryption.
+
+\textbf{Key schedule.} TLS~1.3 does not use the shared secret directly as a key.
+HKDF, an HMAC-based extract-and-expand key derivation function \cite{rfc5869},
+processes it in stages together with labels and the \emph{transcript hash}, a
+hash of the handshake messages exchanged so far (Figure~\ref{fig:keys}). Each
+phase and each direction gets its own key and initialisation vector. TLS~1.2
+instead applies a pseudorandom function (PRF) to the ECDHE result and handshake
+data to obtain a master secret, and expands that into the keys \cite{rfc5246}.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  s/.style={draw=navy,line width=0.7pt,fill=boxbg,align=center,minimum height=8mm},
+  a/.style={draw=navy,fill=navy,text=white,align=center,minimum height=8mm},
+  flow/.style={-{Stealth[length=4pt]},semithick,draw=navy}]
+  \node[a,text width=2.0cm] (dh) at (-0.3,0) {ECDHE shared secret};
+  \node[s,text width=2.4cm] (hs) at (3.6,0) {Handshake Secret};
+  \node[s,text width=4.2cm] (ht) at (9.0,0) {client / server\\handshake traffic secrets};
+  \node[s,text width=2.4cm] (ms) at (3.6,-1.2) {Master Secret};
+  \node[s,text width=4.2cm] (at) at (9.0,-1.2) {client / server\\application traffic secrets};
+  \node[align=left,anchor=west] at (11.4,0) {keys for the rest\\of the handshake};
+  \node[align=left,anchor=west] at (11.4,-1.2) {keys for data and\\session tickets};
+  \draw[flow] (dh) -- node[above]{HKDF} (hs);
+  \draw[flow] (hs) -- node[above]{+ transcript} (ht);
+  \draw[flow] (hs) -- (ms);
+  \draw[flow] (ms) -- node[above]{+ transcript} (at);
+\end{tikzpicture}
+\caption[TLS 1.3 key schedule]{Simplified TLS 1.3 key schedule \cite{rfc8446}.}
+\label{fig:keys}
+\end{figure}
+
+\textbf{Record protection.} Records are protected with an AEAD cipher
+(authenticated encryption with associated data), here AES-256-GCM: one operation
+encrypts the data and produces a tag that also covers the record header. Each
+record is tied to its sequence number, so a modified, reordered or replayed record
+fails the tag check and the connection is aborted.
+\textbf{Forward secrecy:} the ECDHE private values are discarded after use, so an
+attacker who steals \code{server.key} later cannot decrypt traffic that was
+recorded earlier.
+
+\subsection{Full handshake in TLS 1.2 and TLS 1.3}
+A \emph{flight} is a group of messages that one side sends before it has to wait
+for the other. A \emph{round-trip time} (RTT) is the time for a message to reach
+the peer and the answer to come back. Figure~\ref{fig:hs} shows the full
+handshakes with ECDHE and server authentication; the TCP handshake that precedes
+them is not counted.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,yscale=0.87,
+  m/.style={-{Stealth[length=4pt]},semithick,draw=navy},
+  d/.style={-{Stealth[length=4pt]},very thick,draw=midblue},
+  life/.style={draw=rulegray,line width=0.8pt},
+  t/.style={align=center,inner sep=1.5pt},
+  end/.style={fill=navy,text=white,minimum width=1.3cm,inner sep=2.5pt},
+  br/.style={decorate,decoration={brace,amplitude=3pt,mirror},draw=navy}]
+  \foreach \x/\name in {0.65/{TLS 1.2 (RFC 5246): 2 RTT},9.15/{TLS 1.3 (RFC 8446): 1 RTT}}{
+    \node[font=\small\bfseries,text=navy] at (\x+3.3,0.72) {\name};
+    \draw[life] (\x,0) -- (\x,-5.05);
+    \draw[life] (\x+6.6,0) -- (\x+6.6,-5.05);
+    \node[end] at (\x,0.15) {Client};
+    \node[end] at (\x+6.6,0.15) {Server};
+  }
+  % TLS 1.2
+  \draw[m] (0.65,-0.55) -- node[t,above]{ClientHello} (7.25,-0.78);
+  \draw[m] (7.25,-1.6) -- node[t,above]{ServerHello, Certificate,\\ServerKeyExchange, ServerHelloDone} (0.65,-1.83);
+  \draw[m] (0.65,-2.8) -- node[t,above]{ClientKeyExchange,\\{}[ChangeCipherSpec], \{Finished\}} (7.25,-3.03);
+  \draw[m] (7.25,-3.8) -- node[t,above]{NewSessionTicket,\\{}[ChangeCipherSpec], \{Finished\}} (0.65,-4.03);
+  \draw[d] (0.65,-4.55) -- node[t,above]{\{Application data\}} (7.25,-4.78);
+  \draw[br] (0.45,-0.55) -- node[left=3pt,rotate=90,anchor=south]{RTT 1} (0.45,-1.83);
+  \draw[br] (0.45,-2.8) -- node[left=3pt,rotate=90,anchor=south]{RTT 2} (0.45,-4.03);
+  % TLS 1.3
+  \draw[m] (9.15,-0.55) -- node[t,above]{ClientHello + key\_share} (15.75,-0.78);
+  \draw[m] (15.75,-1.9) -- node[t,above]{ServerHello + key\_share, \{EncryptedExtensions,\\Certificate, CertificateVerify, Finished\}} (9.15,-2.13);
+  \draw[m] (9.15,-2.7) -- node[t,above]{\{Finished\}} (15.75,-2.93);
+  \draw[d] (9.15,-3.35) -- node[t,above]{\{Application data\}} (15.75,-3.58);
+  \draw[m,dashed] (15.75,-4.35) -- node[t,above]{\{NewSessionTicket\} (after the handshake)} (9.15,-4.58);
+  \draw[br] (8.95,-0.55) -- node[left=3pt,rotate=90,anchor=south]{RTT 1} (8.95,-2.13);
+\end{tikzpicture}
+\caption[Full handshakes of TLS 1.2 and TLS 1.3]{Full handshakes. \{\ldots\} is
+encrypted; [\ldots] is a separate record that is not a handshake message.}
+\label{fig:hs}
+\end{figure}
+
+In TLS~1.2 the client learns the server's ECDHE parameters only from
+ServerKeyExchange in flight~2. It sends its own share in flight~3 and then waits
+for the server's Finished in flight~4 before it sends data: \textbf{2~RTT}. In
+TLS~1.3 the client already puts a key share into ClientHello, so the server can
+derive keys at once and send the rest of its handshake encrypted in a single
+flight. The client answers with Finished and can send data immediately after it:
+\textbf{1~RTT}. NewSessionTicket is sent after the handshake and the client does
+not wait for it. A HelloRetryRequest (one more RTT) did not occur in our lab, and
+we use neither resumption nor 0-RTT.
+
+\textbf{CertificateVerify} (TLS 1.3) is the server's signature over the
+transcript hash. It proves that the server holds the private key of the
+certificate and ties that proof to this handshake. In our TLS~1.2 ECDHE handshake
+the signature is instead inside ServerKeyExchange and covers the two random
+values and the server's ECDHE parameters. \textbf{Finished} is a message
+authentication code over the transcript, keyed with a secret of this handshake.
+Each side checks the other's value, so a handshake message altered in transit
+(for example to force weaker algorithms) makes the handshake fail.
+
+\textbf{Compatibility fields.} \emph{ChangeCipherSpec} switches on the new keys
+in TLS~1.2; TLS~1.3 changes keys according to its key schedule and sends this
+one-byte record only so that old middleboxes accept the connection
+\cite{rfc8446}. For the same reason the field \code{legacy\_version} of TLS~1.3
+still says \code{0x0303} (TLS~1.2). The negotiated version is in the
+\code{supported\_versions} extension of ServerHello: \code{0x0304} means TLS~1.3.
+
+\textbf{Key log and decryption.} If the environment variable
+\code{SSLKEYLOGFILE} names a file, Python's default client context \cite{pyssl}
+appends the secrets of each session to it, one per line: a label, the random value
+of ClientHello, which identifies the session, and the secret. TLS~1.2 has one
+line, \code{CLIENT\_RANDOM} (the master secret); TLS~1.3 has separate client and
+server handshake and application traffic secrets. Wireshark finds the session
+with that random value and derives the same record keys as the endpoints
+\cite{wireshark}. This does not break TLS: the secrets come from an endpoint, and
+someone with only the packets cannot derive them, even with \code{server.key}. A key log must be protected like the data
+itself.
+
+% ================================================================ II
+\section{Lab Setup and Implementation}
+\subsection{System configuration}
+We built the whole lab on one computer (Figure~\ref{fig:arch},
+Table~\ref{tab:config}): Windows~11 on an Intel Core i5-1135G7; Python~3.12.7,
+whose \code{ssl} module is linked with OpenSSL~3.0.15; the OpenSSL~3.5.4
+command-line tool; and Wireshark/tshark~4.6.9 with the Npcap loopback adapter.
+The programs use only the Python standard library, and no Internet connection is
+needed.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw=navy,line width=0.7pt,fill=boxbg,align=center,minimum height=1.45cm,text width=4.2cm},
+  flow/.style={-{Stealth[length=5pt]},thick,draw=navy}]
+  \node[box] (client) at (0,0) {\textbf{\color{navy}Client} (\code{client.py})\\trusts only \code{ca.crt};
+    expects the name \code{localhost}};
+  \node[box] (server) at (11,0) {\textbf{\color{navy}Echo server} (\code{server.py})\\holds \code{server.crt}
+    and \code{server.key}};
+  \node[box,fill=navy,text=white,text width=5.6cm,minimum height=0pt] (ca) at (11,1.65)
+    {\textbf{Private CA}\\\code{ca.key} signs; \code{ca.crt} is public};
+  \draw[flow] (ca) -- node[right]{signs} (server);
+  \draw[flow] (ca.west) -| node[pos=0.27,above]{\code{ca.crt} given to the client} (client.north);
+  \draw[flow,{Stealth[length=5pt]}-{Stealth[length=5pt]},draw=midblue,very thick] (client) --
+    node[above]{TLS over TCP, \code{127.0.0.1:8443}}
+    node[below]{\code{"Hello TLS"} and its echo} (server);
+\end{tikzpicture}
+\caption[Lab architecture]{Lab architecture. The client verifies that the server
+is \code{localhost} before it sends any data.}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption[System configuration of the lab]{Endpoints and roles. The server and the
+client default to port 8443 and TLS~1.3; \code{--tls} selects the version.}
+\label{tab:config}
+\navytable
+\begin{tabularx}{\linewidth}{|l|l|l|c|L|}
+\hline
+\rowcolor{navy}
+\thd{Program} & \thd{Endpoint} & \thd{Certificate / trust} & \thd{TLS} & \thd{Role}\\
+\hline
+\code{server.py} & \code{127.0.0.1:8443} & \code{server.crt}, \code{server.key} & 1.2, 1.3 & Echo server (R2, R3, R6)\\
+\hline
+\code{client.py} & to ports 8443--8445 & trusts \code{ca.crt} & 1.2, 1.3 & Verifying client (R2, R3, R5)\\
+\hline
+\code{server.py} & ports 8444, 8445 & \code{expired.crt}, \code{mismatched.crt} & 1.3 & Faulty certificates (R5)\\
+\hline
+\code{benchmark.py} & to port 8443 & trusts \code{ca.crt} & 1.2, 1.3 & Handshake timing (R6)\\
+\hline
+\code{dumpcap} & loopback & --- & --- & Packet capture (R3)\\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Step-by-step setup}\label{sec:setup}
+The script \code{scripts/generate\_certs.sh} creates the CA, one RSA-2048 server
+key and three certificates signed with SHA-256 by that CA using \code{openssl ca}
+(Table~\ref{tab:certs}), then checks them with \code{openssl verify}. Each faulty
+certificate differs from the valid one in one property. All screenshots in this report were
+taken on 23 December 2026 from real windows on the lab machine; they are only
+cropped (empty margins; in Figures~\ref{fig:r3sv}, \ref{fig:r4before},
+\ref{fig:r4after} and~\ref{fig:r4f} parts of the Wireshark windows).
+
+\begin{table}[!htbp]
+\centering
+\caption[Certificates of the lab]{The committed certificates. CA:
+\code{CN=TLS Project Private CA}, critical \code{CA:TRUE}, 10 Dec 2026 to 7 Dec
+2036. Server certificates: \code{CA:FALSE}, extended key usage \code{serverAuth}.}
+\label{tab:certs}
+\navytable
+\begin{tabularx}{\linewidth}{|l|X|l|c|c|}
+\hline
+\rowcolor{navy}
+\thd{File} & \thd{CN and SAN} & \thd{Valid} & \thd{Serial} & \thd{Expected check}\\
+\hline
+\code{server.crt} & \code{localhost} & 10 Dec 2026 -- 10 Dec 2027 & 1000 & OK\\
+\hline
+\code{expired.crt} & \code{localhost} & 1 Jan 2020 -- 2 Jan 2020 & 1001 & error 10\\
+\hline
+\code{mismatched.crt} & \code{wrong.local} & 10 Dec 2026 -- 10 Dec 2027 & 1002 & error 62\\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Stage 1: prepare a new Windows computer}
+\begin{enumerate}
+  \item Install Python 3.12 (\href{https://www.python.org/downloads/windows/}{\code{python.org}};
+        tick \menu{Add python.exe to PATH}), Git for Windows with Git Bash and OpenSSL
+        (\href{https://gitforwindows.org}{\code{gitforwindows.org}}) and Wireshark
+        (\href{https://www.wireshark.org/download.html}{\code{wireshark.org}}; keep
+        \menu{Npcap} selected). Use the default folders.
+  \item Open PowerShell, download the project and check the tools. The second
+        line must end with \code{True} and the last must list
+        \code{\textbackslash Device\textbackslash NPF\_Loopback}.
+\end{enumerate}
+\begin{cmdbox}{Commands: Stage 1 (PowerShell)}
+git clone https://github.com/Lad1411/ComputerNetworkPrj.git; cd ComputerNetworkPrj
+python --version; python -c "import ssl; print(ssl.OPENSSL_VERSION, ssl.HAS_TLSv1_3)"
+& 'C:\Program Files\Wireshark\dumpcap.exe' -D
+\end{cmdbox}
+
+\subsubsection{Stage 2: generate the CA and certificates (R1)}
+\begin{enumerate}[resume]
+  \item Private keys are not in the repository, so the server cannot start before
+        this step. Open Git Bash in the project folder and create new keys and
+        certificates; \code{--force} replaces the downloaded certificates
+        (Figure~\ref{fig:r1gen}).
+\end{enumerate}
+\begin{cmdbox}{Commands: Stage 2 (Git Bash)}
+bash scripts/generate_certs.sh --force 2>&1 | tail -n 24
+\end{cmdbox}
+\begin{figure}[H]
+\centering
+\shot{0.52}{r1_generate_certs}
+\caption[R1: generation of the CA and certificates]{Generation in an empty folder, where \code{--force} is not needed. \code{expired.crt} fails
+with error~10 and \code{mismatched.crt} with error~62; both print \code{OK} when
+only that one check is relaxed, so each has exactly one fault.}
+\label{fig:r1gen}
+\end{figure}
+
+\subsubsection{Stage 3: inspect and verify them (R1)}
+\begin{enumerate}[resume]
+  \item In PowerShell print the CA and the server certificate and verify the latter
+        for the name \code{localhost}. Figure~\ref{fig:r1ins} shows our original
+        certificates; new ones have other dates.
+\end{enumerate}
+\begin{cmdbox}{Commands: Stage 3 (PowerShell)}
+$OpenSsl = 'C:\Program Files\Git\mingw64\bin\openssl.exe'
+& $OpenSsl x509 -in certs/ca.crt -noout -subject -issuer
+& $OpenSsl x509 -in certs/server.crt -noout -subject -issuer -dates -ext subjectAltName
+& $OpenSsl verify -CAfile certs/ca.crt -purpose sslserver -verify_hostname localhost certs/server.crt
+\end{cmdbox}
+\begin{figure}[H]
+\centering
+\shot{0.8}{r1_inspect_certs}
+\caption[R1: inspection and verification of the server certificate]{The CA's
+subject equals its issuer (self-signed). \code{server.crt} is issued by that CA,
+valid from 10 December 2026 to 10 December 2027, with SAN \code{DNS:localhost};
+verification prints \code{OK}.}
+\label{fig:r1ins}
+\end{figure}
+\textbf{What this shows:} the server certificate chains to our own CA, is valid now and has the right name.
+
+\subsection{Server, client and benchmark implementation}
+\code{server.py} pins one TLS version (with TLS~1.2 only ECDHE and AES-GCM
+suites), loads the certificate chosen with \code{--cert} and echoes one line per
+connection. \code{client.py} trusts only our CA and never disables verification;
+\code{server\_hostname} is used both for Server Name Indication (SNI, the name sent
+in ClientHello) and for the name check. Its exit codes are 0 success, 2 usage, 3 TCP error, 4 certificate verification failure,
+5 other TLS error, 6 echo error. \code{benchmark.py} uses a new context and TCP
+connection for every sample, discards 3 warm-ups, records 30 samples without
+session reuse or key log, and times only
+\code{do\_handshake()}.
+\begin{cmdbox}[language=Python]{Code excerpts}
+# server.py
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.minimum_version = context.maximum_version = VERSIONS[args.tls]
+context.load_cert_chain(f"certs/{CERTIFICATES[args.cert]}", "certs/server.key")
+# client.py
+ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=args.ca)
+ctx.verify_mode = ssl.CERT_REQUIRED
+ctx.check_hostname = True
+tls = ctx.wrap_socket(sock, server_hostname=args.hostname)
+\end{cmdbox}
+
+% ================================================================ III
+\section{Testing}\label{sec:testing}
+Unless stated otherwise, commands are typed in Windows PowerShell in the root
+folder of the project. A \emph{server window} runs a server and stays open (stop
+it with \code{Ctrl+C}); the \emph{client window} is used for all other commands.
+
+\subsection{TLS echo (R2)}\label{sec:r2}
+\textbf{Goal:} exchange a line of text over a verified TLS 1.3 and TLS 1.2
+connection.
+\begin{enumerate}
+  \item In the server window start the TLS 1.3 server; it prints a
+        \code{listening} line.
+  \item In the client window switch off key logging, run the client and print its
+        exit code.
+  \item Press \code{Ctrl+C} in the server window and repeat with TLS 1.2
+        (Figure~\ref{fig:r2}).
+\end{enumerate}
+\begin{cmdbox}{Commands: R2 (steps 1 to 3)}
+python server.py --tls 1.3 --cert valid --port 8443            # 1: server window
+Remove-Item Env:SSLKEYLOGFILE -ErrorAction SilentlyContinue    # 2: client window
+python client.py --tls 1.3 --port 8443 --message "Hello TLS"
+$LASTEXITCODE
+python server.py --tls 1.2 --cert valid --port 8443            # 3: server window
+python client.py --tls 1.2 --port 8443 --message "Hello TLS"   # 3: client window
+$LASTEXITCODE
+\end{cmdbox}
+\begin{figure}[H]
+\centering
+\shot{0.85}{r2_server_tls13}\par\vspace{3pt}
+\shot[viewport=0 25 1100 343,clip]{0.72}{r2_client_tls13}\par\vspace{3pt}
+\shot[viewport=0 25 1100 343,clip]{0.72}{r2_client_tls12}
+\caption[R2: echo over TLS 1.3 and TLS 1.2]{\textbf{Top:} TLS 1.3 server (a separate run); the
+final \code{shutdown error} only means that the client closed first, after the echo. \textbf{Middle, bottom:} TLS 1.3 and TLS 1.2 clients; both
+get their line back and exit with code 0.}
+\label{fig:r2}
+\end{figure}
+\textbf{What this shows:} in both versions the client authenticated \code{localhost} and got its data back unchanged.
+
+\subsection{Expired and mismatched certificates (R5)}\label{sec:r5}
+\textbf{Goal:} show that the client rejects a certificate for the right reason.
+The CA, server key, name \code{localhost} and TLS version are the same as in R2;
+only the certificate differs (and the port, so that all servers can run at once).
+\begin{enumerate}
+  \item Open two more server windows, one for each faulty certificate.
+  \item In the client window connect to both (defaults: TLS 1.3, name
+        \code{localhost}, CA \code{certs/ca.crt}).
+  \item Switch to the window of the expired server and read its log
+        (Figure~\ref{fig:r5}).
+\end{enumerate}
+\begin{cmdbox}{Commands: R5 (steps 1 and 2)}
+python server.py --tls 1.3 --cert expired --port 8444    # 1: server window A
+python server.py --tls 1.3 --cert mismatch --port 8445   # 1: server window B
+python client.py --port 8444; $LASTEXITCODE              # 2: client window
+python client.py --port 8445; $LASTEXITCODE
+\end{cmdbox}
+\begin{figure}[H]
+\centering
+\shot{0.85}{r5_client_rejects}\par\vspace{3pt}
+\shot{0.85}{r5_server_expired}
+\caption[R5: rejection of faulty certificates]{\textbf{Top:} client. Port 8444: \code{verify\_code=10},
+expired; port 8445: \code{verify\_code=62}, hostname mismatch. Both end with exit code
+4 and without a \code{sent:} line. \textbf{Bottom:} the expired server (a separate
+run) receives the client's alert.}
+\label{fig:r5}
+\end{figure}
+\textbf{What this shows:} the client aborts the handshake and never sends \code{Hello TLS}. Exit code 4 with verify code 10 or 62 separates a
+certificate failure from a TCP error (3) or another TLS error (5).
+
+\subsection{Handshake capture (R3)}\label{sec:r3}
+\textbf{Goal:} record a session and identify the handshake flights of both
+versions.
+\begin{enumerate}
+  \item In the server window start the TLS 1.3 server with the valid certificate
+        on port 8443.
+  \item In the client window copy the needed files to a new folder, so that the
+        committed captures are not overwritten, run the capture script there
+        (Figure~\ref{fig:r3script}) and return to the project folder.
+\end{enumerate}
+\begin{cmdbox}{Commands: R3 (steps 1 and 2)}
+python server.py --tls 1.3 --cert valid --port 8443            # 1: server window
+New-Item -ItemType Directory -Force .validation\lab-copy | Out-Null    # 2: client window
+Copy-Item -Recurse -Force scripts, certs, client.py, server.py .validation\lab-copy
+Set-Location .validation\lab-copy
+powershell -ExecutionPolicy Bypass -File scripts\capture_tls.ps1 -Tls 1.3 -Python python
+Set-Location ..\..
+\end{cmdbox}
+The script starts \code{dumpcap} on the Npcap loopback adapter with the capture
+filter \code{tcp port 8443} before the client connects, runs \code{client.py} with
+\code{SSLKEYLOGFILE} set, stops the capture and summarises it with \code{tshark}.
+For TLS 1.2, restart the server with \code{--tls 1.2} and use \code{-Tls 1.2}.
+The analysis below and in R4 uses the committed captures
+\code{captures\textbackslash tls13.pcapng} and \code{tls12.pcapng} of
+10 December.
+\begin{figure}[H]
+\centering
+\shot{0.95}{r3_capture_script}
+\caption[R3: output of the capture script]{Capture script output: version
+\code{0x0304}, suite \code{0x1302}, no frame with the plaintext message without
+keys, two occurrences after decryption. This run has 20 frames and the committed
+capture 21, because the number of pure TCP acknowledgements varies between runs.}
+\label{fig:r3script}
+\end{figure}
+\begin{enumerate}[resume]
+  \item In Wireshark open \menu{Edit → Preferences}. Under \menu{Appearance →
+        Columns} untick \menu{Source} and \menu{Destination} and add a column
+        \menu{Src port} of type \menu{Src port (unresolved)} after \menu{Time}:
+        both IP addresses are always \code{127.0.0.1}, so the port shows the
+        direction (8443 is the server).
+  \item Under \menu{Protocols → TLS} empty the field \menu{(Pre)-Master-Secret log
+        filename} and click \menu{OK}.
+  \item Choose \menu{File → Open}, open \code{captures\textbackslash
+        tls13.pcapng}, type the display filter \code{tcp.port == 8443} and press
+        \code{Enter} (Figure~\ref{fig:r3f13}).
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\shot{0.95}{r3_tls13_flights}
+\caption[R3: TLS 1.3 handshake flights]{TLS 1.3 without key log. Flights: frame 4
+(ClientHello), frame 6 (ServerHello, ChangeCipherSpec and four encrypted records)
+and frame 8 (ChangeCipherSpec and the client's encrypted Finished). Client data is
+in frame 10, the echo in frame 16. Encrypted records are labelled Application
+Data.}
+\label{fig:r3f13}
+\end{figure}
+\begin{enumerate}[resume]
+  \item Click frame 6, right-click \menu{Transport Layer Security} in the details
+        pane and choose \menu{Expand Subtrees} (\code{Shift+Right})
+        (Figure~\ref{fig:r3sv}).
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\shot{0.8}{r3_tls13_supported_versions}
+\caption[R3: supported\_versions in ServerHello]{ServerHello in frame 6: the
+legacy version field says TLS 1.2 (\code{0x0303}) and Wireshark notes that it must
+be ignored; the \code{supported\_versions} extension says TLS 1.3
+(\code{0x0304}).}
+\label{fig:r3sv}
+\end{figure}
+\begin{enumerate}[resume]
+  \item Open \code{captures\textbackslash tls12.pcapng} with the same filter
+        (Figure~\ref{fig:r3f12}).
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\shot{0.95}{r3_tls12_flights}
+\caption[R3: TLS 1.2 handshake flights]{TLS 1.2 without key log. Flights: frame 4
+(ClientHello), frame 6 (ServerHello to ServerHelloDone, all readable), frame 8
+(ClientKeyExchange, ChangeCipherSpec, Finished) and frame 10 (NewSessionTicket,
+ChangeCipherSpec, Finished). Finished is shown as ``Encrypted Handshake Message''.
+Data: 12, echo: 14.}
+\label{fig:r3f12}
+\end{figure}
+\textbf{What this shows:} apart from the TCP handshake (frames 1--3) and pure
+acknowledgements, TLS 1.3 needs three flights before the client's data and TLS 1.2
+needs four. In TLS 1.2 the certificate crosses the network in clear; in TLS 1.3
+every handshake message after ServerHello is encrypted.
+
+\subsection{Decryption with the key log (R4)}\label{sec:r4}
+\textbf{Goal:} show the same captured bytes before and after Wireshark is given
+the session secrets.
+\begin{enumerate}
+  \item With the key log field still empty, open
+        \code{captures\textbackslash tls13.pcapng}, set the display filter to
+        \code{tls}, click frame 10 (the client's data) and expand the TLS subtree
+        as above (Figure~\ref{fig:r4before}).
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\shot{0.95}{r4_tls13_before}
+\caption[R4: TLS 1.3 capture without the key log]{Before: apart from the
+ChangeCipherSpec records, everything after ServerHello is labelled only
+Application Data; frame 10 shows 27 bytes of Encrypted Application Data.}
+\label{fig:r4before}
+\end{figure}
+\begin{enumerate}[resume]
+  \item Open \menu{Edit → Preferences → Protocols → TLS}. At
+        \menu{(Pre)-Master-Secret log filename} click \menu{Browse} and select
+        \code{tls13\_keys.log} in the \code{captures} folder
+        (Figure~\ref{fig:r4f}, left).
+  \item Click \menu{OK}. If the list does not change, use \menu{View → Reload}
+        (\code{Ctrl+R}) (Figure~\ref{fig:r4after}).
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\shot{0.95}{r4_tls13_after}
+\caption[R4: TLS 1.3 capture with the key log]{After: frame 6 reads Encrypted
+Extensions, Certificate, Certificate Verify, Finished; frame 8 Finished; frames 11
+and 14 New Session Ticket; frame 20 Close Notify. Frame 10 has the same
+ciphertext, now decrypted to 10 bytes (\code{Hello TLS} and a newline); the other 17
+are the content type and the 16-byte tag.}
+\label{fig:r4after}
+\end{figure}
+\begin{enumerate}[resume]
+  \item Right-click frame 10 and choose \menu{Follow → TLS Stream}
+        (Figure~\ref{fig:r4f}, middle).
+  \item For TLS 1.2 select \code{captures\textbackslash tls12\_keys.log} in the
+        same preference, open \code{tls12.pcapng}, right-click frame 12 and choose
+        \menu{Follow → TLS Stream} (Figure~\ref{fig:r4f}, right). Afterwards empty
+        the preference again.
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\shot[viewport=85 0 655 345,clip]{0.373}{r4_keylog_preference}\hfill
+\shot[viewport=0 0 465 345,clip]{0.305}{r4_tls13_follow}\hfill
+\shot[viewport=0 0 465 345,clip]{0.305}{r4_tls12_follow}
+\caption[R4: key log setting and decrypted TLS streams]{\textbf{Left:} the only
+setting needed for decryption. \textbf{Middle, right:} streams of TLS 1.3 and TLS 1.2:
+the line sent and its echo, 20 bytes in total. The source ports of the data frames
+(10 and 16; 12 and 14) give the direction, not the colours.}
+\label{fig:r4f}
+\end{figure}
+\textbf{What this shows:} without the key log the message cannot be read; with it
+the handshake and both directions of data can. Captures and key logs of these lab
+sessions are in our repository; private keys are not.
+
+\subsection{Performance evaluation: RTT and handshake time (R6)}\label{sec:r6}
+\textbf{Goal:} compare the two versions by counting round trips
+(Section~\ref{sec:r3}) and by timing the handshake.
+\begin{enumerate}
+  \item Close any running capture and start the TLS 1.2 server in the server window.
+  \item In the client window switch off key logging, choose an output folder and
+        run the benchmark.
+  \item Stop the server with \code{Ctrl+C}, start it with TLS 1.3 and run the
+        TLS 1.3 benchmark (Figure~\ref{fig:r6run}).
+\end{enumerate}
+\begin{cmdbox}{Commands: R6 (steps 1 to 3)}
+python server.py --tls 1.2 --cert valid --port 8443            # 1: server window
+Remove-Item Env:SSLKEYLOGFILE -ErrorAction SilentlyContinue    # 2: client window
+$Out = ".validation"
+python benchmark.py --tls 1.2 --runs 30 --output $Out\handshake_tls12.csv
+python server.py --tls 1.3 --cert valid --port 8443            # 3: server window
+python benchmark.py --tls 1.3 --runs 30 --output $Out\handshake_tls13.csv   # 3: client window
+\end{cmdbox}
+\begin{figure}[H]
+\centering
+\shot{0.85}{r6_benchmark_run}
+\caption[R6: benchmark run]{A re-run on 23 December, 30 samples per version after
+3 warm-ups. TLS 1.2: mean 2.373~ms, median 2.277~ms. TLS 1.3: mean 2.197~ms,
+median 2.142~ms.}
+\label{fig:r6run}
+\end{figure}
+The official run of 10 December (\code{results/handshake\_tls12.csv} and
+\code{handshake\_tls13.csv}, one row per sample, \code{session\_reused} = False)
+is shown in Table~\ref{tab:bench} and Figure~\ref{fig:bench}.
+
+\begin{figure}[H]
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\captionof{table}[Handshake benchmark results]{Official benchmark of 10 December
+2026: 30 full handshakes per version, times in ms.}
+\label{tab:bench}
+\navytable
+\begin{tabular}{|l|r|r|}
+\hline
+\rowcolor{navy}
+\thd{Quantity} & \thd{TLS 1.2} & \thd{TLS 1.3}\\
+\hline
+Flights before client data & 4 & 3\\\hline
+RTT before client data (no TCP) & 2 & 1\\\hline
+Mean & 2.747 & 2.233\\\hline
+Median & 2.464 & 2.084\\\hline
+Standard deviation & 1.495 & 0.399\\\hline
+Minimum & 1.833 & 1.826\\\hline
+Maximum & 10.276 & 3.257\\\hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\vspace{0pt}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.4cm,xmin=0,xmax=31,ymin=0,ymax=11,
+  xlabel={sample number},ylabel={handshake time (ms)},
+  xtick={1,10,20,30},ytick={0,2,4,6,8,10},
+  axis line style={navy},
+  /pgf/number format/assume math mode=true,
+  ymajorgrids,grid style={rulegray!60},tick label style={font=\footnotesize},
+  label style={font=\footnotesize},
+  legend style={font=\footnotesize,draw=none,at={(0.98,0.96)},anchor=north east},
+  legend columns=2]
+  \addplot[navy,thick,mark=*,mark size=1.4pt] table[col sep=comma,x=run,y=handshake_ms]
+    {../../results/handshake_tls12.csv};
+  \addplot[midblue,thick,mark=triangle*,mark size=1.9pt] table[col sep=comma,x=run,y=handshake_ms]
+    {../../results/handshake_tls13.csv};
+  \legend{TLS 1.2,TLS 1.3}
+\end{axis}
+\end{tikzpicture}
+\caption[R6: handshake time per sample]{All 60 official samples; TLS 1.2 has one
+outlier of 10.28~ms (sample 2).}
+\label{fig:bench}
+\end{minipage}
+\end{figure}
+
+\textbf{What this shows:} both versions complete 30 full handshakes without
+session reuse. The protocol difference is the number of round trips, 2 for TLS 1.2
+and 1 for TLS 1.3, read from the flight sequence in the captures and not from the
+times; on a long path this saves about one RTT per connection, which we did not
+measure. On loopback the delay is almost zero, so the times are mainly
+computation and process scheduling. The official TLS 1.3 median is 0.38~ms lower,
+less than the standard deviation of the TLS 1.2 samples, whose outlier also raises
+their mean; in the re-run of Figure~\ref{fig:r6run} the median difference is only
+0.13~ms. We therefore do not conclude how much faster TLS 1.3 is here; it is
+clearly not twice as fast.
+
+\subsection{Automated tests}
+With OpenSSL on \code{PATH} and ports 8743, 8744 and 8543 free, the tests run as
+follows; the second line keeps the committed certificate logs unchanged
+(Figure~\ref{fig:tests}).
+\begin{cmdbox}{Commands: test suite (PowerShell)}
+$env:PATH = "C:\Program Files\Git\mingw64\bin;$env:PATH"
+$env:TLS_TEST_EVIDENCE_DIR = '.validation/certificates'
+python -B -m unittest -v tests.test_server tests.test_certificates
+\end{cmdbox}
+\begin{figure}[H]
+\centering
+\shot{0.9}{test_suite}
+\caption[Automated test run]{25 tests pass in 23.379~s (certificates 6, server 9,
+benchmark 6, end-to-end certificate cases 4).}
+\label{fig:tests}
+\end{figure}
+
+% ================================================================ IV
+\section{Summary}
+\begin{itemize}
+  \item \textbf{PKI (R1, R5):} we created a private CA and three certificates. The
+        valid one verifies; the expired and the wrong-name one fail with verify
+        codes 10 and 62, and the client refuses them with exit code 4.
+  \item \textbf{Echo (R2):} verified echo over TLS~1.3 and TLS~1.2 (AES-256-GCM,
+        SHA-384); all 25 tests pass.
+  \item \textbf{Traffic analysis (R3, R4):} TLS~1.3 needs 3 flights before the
+        client's data (21 frames captured) and TLS~1.2 needs 4 (19 frames). The
+        message is unreadable without the key log and readable in both directions
+        with it.
+  \item \textbf{Performance (R6):} 1 RTT against 2 RTT. The loopback medians,
+        2.084~ms and 2.464~ms, differ by less than the spread of the TLS~1.2
+        samples.
+\end{itemize}
+\textbf{Limitations.} All traffic is loopback on one machine (no delay, loss or
+concurrent load; one connection at a time); only the server is authenticated and
+revocation is not checked; session resumption, 0-RTT and HelloRetryRequest were
+not studied; the lab keys are unprotected files and the three certificates share
+one key.
+
+In short, the client accepts the server only when chain, validity period and name
+are all correct, and TLS~1.3 saves a round trip because the client already sends
+its key share in the first message.
+
+\begingroup
+\renewcommand{\refname}{REFERENCES}
+\phantomsection\addcontentsline{toc}{section}{REFERENCES}
+\begin{thebibliography}{9}\footnotesize\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{kurose} J. F. Kurose and K. W. Ross, \emph{Computer Networking: A
+  Top-Down Approach}, 8th ed., Section 8.6.
+\bibitem{rfc8446} E. Rescorla, \emph{The Transport Layer Security (TLS) Protocol
+  Version 1.3}, RFC 8446, 2018.
+\bibitem{rfc5246} T. Dierks and E. Rescorla, \emph{The Transport Layer Security
+  (TLS) Protocol Version 1.2}, RFC 5246, 2008.
+\bibitem{rfc5280} D. Cooper et al., \emph{Internet X.509 PKI
+  Certificate and Certificate Revocation List (CRL) Profile}, RFC 5280, 2008.
+\bibitem{rfc9525} P. Saint-Andre and R. Salz, \emph{Service Identity in TLS},
+  RFC 9525, 2023.
+\bibitem{rfc5869} H. Krawczyk and P. Eronen, \emph{HMAC-based Extract-and-Expand
+  Key Derivation Function (HKDF)}, RFC 5869, 2010.
+\bibitem{pyssl} Python 3.12 documentation, \emph{ssl --- TLS/SSL wrapper for
+  socket objects}, \url{https://docs.python.org/3.12/library/ssl.html}.
+\bibitem{wireshark} Wireshark Wiki, \emph{TLS},
+  \url{https://wiki.wireshark.org/TLS}.
+\end{thebibliography}
+\endgroup
+
+\end{document}

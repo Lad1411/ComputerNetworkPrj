@@ -42,11 +42,13 @@ Git Bash tại cùng thư mục:
 
 ```bash
 openssl version
-# Chỉ chạy khi máy chưa có certs/:
-bash scripts/generate_certs.sh
+# Chỉ chạy khi máy chưa có certs/server.key (bản vừa clone):
+bash scripts/generate_certs.sh --force
 ```
 
-Script tạo `ca.crt`, `server.crt`, `expired.crt`, `mismatched.crt` và khóa cục bộ. `server.crt` có SAN `DNS:localhost`; expired chỉ hết hạn, mismatch chỉ sai tên `DNS:wrong.local`. Cùng CA và server key được dùng cho cả ba trường hợp. Script tự verify và từ chối khi `certs/` đã tồn tại. Tùy chọn `--force` thay bộ khóa/chứng chỉ; sau đó phải chạy lại test và capture liên quan. Máy đang có bộ cert/capture demo thì giữ bộ hiện có.
+Repo chỉ có các file `.crt`, không có khóa riêng, nên bản vừa clone phải chạy bước này thì `server.py` mới khởi động được; `--force` cần thiết vì `certs/` đã tồn tại. Capture và key log có sẵn vẫn giải mã được sau khi tạo lại.
+
+Script tạo `ca.crt`, `server.crt`, `expired.crt`, `mismatched.crt` và khóa cục bộ. `server.crt` có SAN `DNS:localhost`; expired chỉ hết hạn, mismatch chỉ sai tên `DNS:wrong.local`. Cùng CA và server key được dùng cho cả ba trường hợp. Script tự verify và từ chối khi `certs/` đã tồn tại. Tùy chọn `--force` thay bộ khóa/chứng chỉ; sau đó phải chạy lại test. Máy đang có đủ `certs/server.key` và bộ cert/capture demo thì giữ bộ hiện có.
 
 ## 3. Chạy echo TLS 1.3 và 1.2
 
