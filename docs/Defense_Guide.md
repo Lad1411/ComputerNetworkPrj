@@ -32,11 +32,11 @@ Buổi bảo vệ: 23/12/2026, offline. Thể thức: 5 phút lý thuyết, 5 ph
 
 ### Runbook từng bước
 
-Mọi lệnh là PowerShell, chạy từ thư mục gốc repo `D:\ComputerNetworkProject`.
+Mọi lệnh là PowerShell, chạy từ thư mục gốc repo (clone mới: `ComputerNetworkPrj`).
 
 **Hôm trước (một lần)**
 
-1. Mở PowerShell, `cd D:\ComputerNetworkProject`.
+1. Mở PowerShell, `cd` vào thư mục gốc repo.
 2. Kiểm tra môi trường:
    ```powershell
    python --version                                   # 3.12.x
@@ -242,7 +242,7 @@ Nói: “Ba flight 4, 6, 8 ứng với một RTT. Khi chưa có key log, Wiresha
 3. Frame 6 giờ hiện Certificate, CertificateVerify, Finished.
 4. Chuột phải frame 10 → Follow → TLS Stream: thấy `Hello TLS` hai chiều.
 
-Nói: “Cùng một file capture, trước và sau khi nạp key log. Client ghi secrets của phiên qua biến SSLKEYLOGFILE, Wireshark dùng chúng để dẫn xuất khóa. Đây không phải TLS bị phá: ai có key log thì giải mã được đúng phiên đó, nên nhóm không commit key log. Phần demo của nhóm kết thúc.”
+Nói: “Cùng một file capture, trước và sau khi nạp key log. Client ghi secrets của phiên qua biến SSLKEYLOGFILE, Wireshark dùng chúng để dẫn xuất khóa. Đây không phải TLS bị phá: ai có key log thì giải mã được đúng phiên đó, nên key log thật phải giữ bí mật; repo chỉ kèm key log của phiên lab “Hello TLS” để mọi người mở lại được. Phần demo của nhóm kết thúc.”
 
 Mẹo tiết kiệm thời gian (Vĩnh tự quyết): tạo hai Configuration Profile trong Wireshark, một không có key log và một đã điền `tls13_keys.log`; khi demo chỉ cần đổi profile ở góc dưới bên phải. Chưa thử trên máy nhóm.
 
@@ -290,7 +290,7 @@ Người phụ trách module trả lời trước; người kia bổ sung khi c�
 | Vì sao không có key log vẫn đọc được certificate TLS 1.2 nhưng không đọc được ở 1.3? | TLS 1.2 gửi Certificate trước ChangeCipherSpec nên ở dạng rõ; TLS 1.3 mã hóa mọi thứ sau ServerHello. |
 | Key log chứa gì? | TLS 1.3: các traffic secret handshake và application theo client random; TLS 1.2: master secret theo client random. Wireshark dẫn xuất khóa từ đó. |
 | Có private key của server có giải mã được capture không? | Không, vì trao đổi khóa là ECDHE; private key RSA chỉ dùng để ký. Cần secrets của phiên (key log). |
-| Key log có làm mất forward secrecy? | Forward secrecy bảo vệ khi lộ khóa dài hạn. Key log là secrets của chính phiên đó nên ai có nó giải mã được phiên đó; vì vậy chỉ lưu cục bộ, không commit. |
+| Key log có làm mất forward secrecy? | Forward secrecy bảo vệ khi lộ khóa dài hạn. Key log là secrets của chính phiên đó nên ai có nó giải mã được phiên đó; vì vậy key log thật phải giữ bí mật. Repo chỉ cố ý kèm key log của phiên lab “Hello TLS”. |
 | NewSessionTicket mã hóa bằng khóa nào? | Application traffic key, vì nó là message sau handshake (RFC 8446 §4.6). |
 
 Nguồn đối chiếu: [RFC 8446 §2, §4.4, §7.1](https://www.rfc-editor.org/rfc/rfc8446.html), [RFC 5246 §7.3](https://www.rfc-editor.org/rfc/rfc5246.html#section-7.3), [Python 3.12 ssl](https://docs.python.org/3.12/library/ssl.html). Cả hai học toàn bộ [Learning Hub](../theory/TLS_Learning_Hub.html).

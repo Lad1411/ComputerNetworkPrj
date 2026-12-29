@@ -224,7 +224,13 @@ $SummaryFields = @(
 $NoKeyRows = Invoke-Tshark (@('-r', $Pcap, '-o', 'tls.keylog_file:', '-Y', $BaseFilter, '-T', 'fields') + $SummaryFields)
 
 $NoKeyAppData = Invoke-Tshark @('-r', $Pcap, '-o', 'tls.keylog_file:', '-Y', 'tls.app_data', '-T', 'fields', '-e', 'frame.number')
-$NoKeyPlain = Invoke-Tshark @('-r', $Pcap, '-o', 'tls.keylog_file:', '-Y', 'tls and frame contains "Hello TLS"', '-T', 'fields', '-e', 'frame.number')
+# Hex bytes, because PowerShell 5.1 drops the quotes of a quoted string in a native argument.
+$MessageHex = ([Text.Encoding]::UTF8.GetBytes($Message) | ForEach-Object { $_.ToString('x2') }) -join ':'
+$NoKeyPlain = Invoke-Tshark @('-r', $Pcap, '-o', 'tls.keylog_file:', '-Y', "tls and frame contains $MessageHex", '-T', 'fields', '-e', 'frame.number')
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[capture] FAILED: tshark could not run the plaintext check (exit $LASTEXITCODE)." -ForegroundColor Red
+    exit 1
+}
 $NoKeyHandshakeTypes = Invoke-Tshark @('-r', $Pcap, '-o', 'tls.keylog_file:', '-Y', 'tls.handshake.type', '-T', 'fields', '-e', 'frame.number', '-e', 'tls.handshake.type')
 
 # ---------------------------------------------------------------------------
@@ -344,6 +350,10 @@ Write-Host '========================================================' -Foregroun
 
 if ($ClientExit -ne 0) {
     Write-Host "[capture] FAILED: client exited with code $ClientExit." -ForegroundColor Red
+    exit 1
+}
+if ($BeforeCount -gt 0) {
+    Write-Host "[capture] FAILED: the message '$Message' is readable without the key log." -ForegroundColor Red
     exit 1
 }
 if ($AfterMatches -lt 1) {

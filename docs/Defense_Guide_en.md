@@ -15,11 +15,11 @@ Defense: 23/12/2026, in person. Format: 5 min theory, 5 min demo, 5 min Q&A.
 
 ## 0. Step-by-step runbook (what to open and run)
 
-All commands are PowerShell, run from the repo root `D:\ComputerNetworkProject`.
+All commands are PowerShell, run from the repo root (fresh clone: `ComputerNetworkPrj`).
 
 ### 0.1 The day before (once)
 
-1. **Open PowerShell** in the repo: `cd D:\ComputerNetworkProject`.
+1. **Open PowerShell** and `cd` to the repo root.
 2. **Check the environment:**
    ```powershell
    python --version                                   # 3.12.x
@@ -46,7 +46,7 @@ All commands are PowerShell, run from the repo root `D:\ComputerNetworkProject`.
    Each prints `[server] listening on 127.0.0.1:<port>, TLS 1.3, cert=<mode>`.
 2. **Terminal 4 (the one you type in):**
    ```powershell
-   cd D:\ComputerNetworkProject
+   # first: cd to the repo root
    $OpenSsl = 'C:\Program Files\Git\mingw64\bin\openssl.exe'
    Remove-Item Env:SSLKEYLOGFILE -ErrorAction SilentlyContinue
    ```
@@ -275,7 +275,7 @@ Say: "Frames 4, 6, 8 are the three flights, one RTT. Without the key log Wiresha
 3. Frame 6 now shows Certificate, CertificateVerify, Finished (frame 8 shows Finished; frames 11 and 14 show New Session Ticket).
 4. Right-click frame 10 → Follow → TLS Stream: `Hello TLS` in both directions.
 
-Say: "The same capture file, before and after loading the key log. The client writes the session secrets through the SSLKEYLOGFILE variable, and Wireshark derives the keys from them. This is not TLS being broken: whoever has the key log can decrypt exactly that session, which is why we do not commit key logs. That ends our demo."
+Say: "The same capture file, before and after loading the key log. The client writes the session secrets through the SSLKEYLOGFILE variable, and Wireshark derives the keys from them. This is not TLS being broken: whoever has the key log can decrypt exactly that session, which is why a real key log must stay secret; our repo includes only the key logs of the "Hello TLS" lab sessions, so that anyone can reopen them. That ends our demo."
 
 Time-saving tip (Vĩnh's call): create two Wireshark Configuration Profiles, one without a key log and one with `tls13_keys.log` filled in; during the demo just switch profile at the bottom right. Not tried on the team's machine.
 
@@ -327,7 +327,7 @@ The owner of a module answers first; the other adds if needed.
 | Why can the certificate be read without a key log in TLS 1.2 but not in 1.3? | TLS 1.2 sends the Certificate before ChangeCipherSpec, in the clear; TLS 1.3 encrypts everything after ServerHello. |
 | What does the key log contain? | TLS 1.3: the handshake and application traffic secrets by client random; TLS 1.2: the master secret by client random. Wireshark derives keys from them. |
 | Can the server's private key decrypt the capture? | No, because the key exchange is ECDHE; the RSA private key is used only to sign. You need the session's secrets (the key log). |
-| Does the key log defeat forward secrecy? | Forward secrecy protects against a leak of long-term keys. A key log holds the session's own secrets, so whoever has it can decrypt that session; keep it local and never commit it. |
+| Does the key log defeat forward secrecy? | Forward secrecy protects against a leak of long-term keys. A key log holds the session's own secrets, so whoever has it can decrypt that session; a real key log must stay secret. Our repo deliberately includes only those of the "Hello TLS" lab sessions. |
 | Which key encrypts NewSessionTicket? | The application traffic key, because it is a post-handshake message (RFC 8446 §4.6). |
 
 References: [RFC 8446 §2, §4.4, §7.1](https://www.rfc-editor.org/rfc/rfc8446.html), [RFC 5246 §7.3](https://www.rfc-editor.org/rfc/rfc5246.html#section-7.3), [Python 3.12 ssl](https://docs.python.org/3.12/library/ssl.html). Both of you should study the whole [Learning Hub](../theory/TLS_Learning_Hub.html).
