@@ -183,7 +183,7 @@ Dừng server 1.3, khởi động server 1.2 rồi chạy script với `-Tls 1.2
 
 Mở `captures/tls13.pcapng` trong Wireshark, filter `tcp.port == 8443`. Trước ảnh chưa giải mã, xóa đường dẫn TLS key log trong Preferences và mở lại capture. Sau đó chọn đúng `captures/tls13_keys.log`, Follow → TLS Stream để thấy `Hello TLS` hai chiều. TLS 1.2 dùng đúng cặp file `tls12`. [Hướng dẫn M6](evidence/wireshark/README.md#4-ảnh-chụp-wireshark-cần-làm-thủ-công-cho-demo) liệt kê bảy ảnh cần chụp.
 
-Capture và key log chỉ có trên máy đã chạy, không đi kèm `git clone`. Không commit private key, key log hay capture chứa secrets. Chỉ dùng lưu lượng lab của nhóm.
+Bộ capture và key log demo ngày 10/12/2026 đi kèm `git clone` (chỉ chứa phiên lab `Hello TLS`); script ở trên sẽ ghi đè chúng, nên muốn giữ thì capture trong bản sao như bước R3 của [báo cáo](docs/report/TLS_Report.pdf). Không commit private key, và không commit key log hay capture nào khác. Chỉ dùng lưu lượng lab của nhóm.
 
 ## 8. Bảo vệ và cấu trúc repo
 
@@ -195,13 +195,14 @@ benchmark.py                 Thời gian full handshake, CSV
 scripts/generate_certs.sh     Sinh CA và ba server certificate
 scripts/openssl.cnf           Cấu hình DN, SAN, extension
 scripts/capture_tls.ps1       Capture loopback, key log, text minh chứng
+scripts/delay_relay.py        Relay TCP thêm trễ (mặc định RTT 50 ms) cho benchmark
 tests/                       Test M1–M3 và certificate M5
 results/                     Báo cáo, CSV đo gốc
 evidence/                    Log kiểm thử, text Wireshark
 docs/slides/TLS_Defense.pdf   Slide cả nhóm: bìa + 5 slide lý thuyết
 docs/slides/beamer/           Nguồn LaTeX Beamer, theme HUST và cách build
 theory/                      Learning Hub mở offline
-certs/ / captures/           Dữ liệu cục bộ, Git bỏ qua
+certs/ / captures/           File .crt và capture/key log demo có sẵn; khóa riêng không commit
 ```
 
 Tham khảo giao thức: [RFC 8446 §2](https://www.rfc-editor.org/rfc/rfc8446.html#section-2), [RFC 5246 §7.3](https://www.rfc-editor.org/rfc/rfc5246.html#section-7.3), [Python 3.12 ssl](https://docs.python.org/3.12/library/ssl.html).
