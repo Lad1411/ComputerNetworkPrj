@@ -15,8 +15,9 @@
          decrypted Follow TLS Stream, negotiated version + cipher);
       7. prints a short console summary.
 
-    The pcapng capture and the key log stay LOCAL in captures\ (gitignored);
-    only the tshark text outputs under evidence\wireshark\ are committed.
+    The repo already tracks the demo captures and key logs of the lab session in
+    captures\, and this script overwrites them: run it in a copy to keep them.
+    Never commit a key log of real traffic.
 
     Requires Wireshark 4.x (dumpcap + tshark) and Npcap loopback support.
     Windows PowerShell 5.1 compatible, no external modules.
